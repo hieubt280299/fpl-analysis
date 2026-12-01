@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { IMPORTANCE_LIST_SIZE } from '@/config/gameweek';
-import type { ImportanceItem, Lineup } from '@/domain/gameweek';
+import type { ImportanceItem, Lineup, TransferSummary } from '@/domain/gameweek';
 import type { Participant } from '@/domain/league';
 import { competitionRanks } from '@/domain/shared/math';
-import { Badge, Card, cn } from '@/components/ui';
-import { chipLabel } from '@/utils/format';
+import { Badge, Card, ChipBadge, cn } from '@/components/ui';
 import type { GameweekView, Lookups } from '../hooks/useGameweekView';
 import { formatGap, formatSignedPoints, playerLabel } from '../utils/labels';
 import { PlayerMatchStatus } from './PlayerMatchStatus';
 import { PlayerName } from './PlayerName';
+import { TransfersList } from './TransfersList';
 
 function ImportanceList({
   title,
@@ -105,6 +105,8 @@ function ManagerPanel({
   rank,
   differentials,
   threats,
+  transfers,
+  transfersStatus,
   lookups,
   timeZone,
 }: {
@@ -115,6 +117,8 @@ function ManagerPanel({
   rank: string;
   differentials: ImportanceItem[];
   threats: ImportanceItem[];
+  transfers: TransferSummary | undefined;
+  transfersStatus: 'loading' | 'failed' | 'ready';
   lookups: Lookups;
   timeZone: string;
 }) {
@@ -125,11 +129,7 @@ function ManagerPanel({
           <p className="flex items-center gap-1.5 font-semibold text-slate-900">
             <span className="text-xs font-normal text-slate-400">{rank}</span>
             <span className="truncate">{participant.playerName}</span>
-            {lineup.chip && (
-              <Badge tone="info" title={chipLabel(lineup.chip).long}>
-                {chipLabel(lineup.chip).short}
-              </Badge>
-            )}
+            {lineup.chip && <ChipBadge chip={lineup.chip} />}
           </p>
           <p className="truncate text-xs text-slate-500">{participant.entryName}</p>
         </div>
@@ -157,11 +157,20 @@ function ManagerPanel({
         lookups={lookups}
         timeZone={timeZone}
       />
+      <TransfersList
+        chip={lineup.chip}
+        summary={transfers}
+        status={transfersStatus}
+        lookups={lookups}
+      />
     </div>
   );
 }
 
-/** Each manager's live points with the players that matter most against the others. */
+/**
+ * Each manager's live points with the players that matter most against the others, and the
+ * manager's transfers this GW.
+ */
 export function ImportanceSection({ view }: { view: GameweekView }) {
   const byEntry = new Map(view.people.participants.map((p) => [p.entryId, p] as const));
   const importance = new Map(view.importance.map((i) => [i.entryId, i] as const));
@@ -185,7 +194,7 @@ export function ImportanceSection({ view }: { view: GameweekView }) {
 
   return (
     <Card
-      title="Differentials & threats"
+      title="Team insights"
       info={
         <ul className="list-disc space-y-0.5 pl-4">
           <li>Differentials: your players the others have less of. Their points help you most.</li>
@@ -199,6 +208,10 @@ export function ImportanceSection({ view }: { view: GameweekView }) {
           <li>
             Top {IMPORTANCE_LIST_SIZE} are shown. Players with the same % as the last one are behind
             “+ more”, highest points first.
+          </li>
+          <li>
+            Transfers: player out → player in, with their points this GW (no captain or bench). The
+            total is in − out − hit. With Wildcard or Free Hit only the chip is shown.
           </li>
         </ul>
       }
@@ -216,6 +229,14 @@ export function ImportanceSection({ view }: { view: GameweekView }) {
               rank={`${shared(ranks[index] ?? 0) ? '=' : ''}${ranks[index] ?? ''}.`}
               differentials={importance.get(lineup.entryId)?.differentials ?? []}
               threats={importance.get(lineup.entryId)?.threats ?? []}
+              transfers={view.transfers.byEntry.get(lineup.entryId)}
+              transfersStatus={
+                view.transfers.failedEntryIds.includes(lineup.entryId)
+                  ? 'failed'
+                  : view.transfers.isPending
+                    ? 'loading'
+                    : 'ready'
+              }
               lookups={view.lookups}
               timeZone={view.people.timeZone}
             />

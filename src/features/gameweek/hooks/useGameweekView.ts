@@ -13,12 +13,19 @@ import {
   livePlayerPoints,
   ownershipMatrix,
   sortMatches,
+  summarizeTransfers,
   type Lineup,
   type Player,
   type TeamFixture,
+  type TransferSummary,
 } from '@/domain/gameweek';
 import { useGameweekParticipants } from '@/features/league';
-import { useEntryPicks, useGameweekLive, useGameweekMatches } from '@/lib/fpl/gameweekQueries';
+import {
+  useEntryPicks,
+  useEntryTransfers,
+  useGameweekLive,
+  useGameweekMatches,
+} from '@/lib/fpl/gameweekQueries';
 import { splitQueryError, useEventStatus, useSeasonData } from '@/lib/fpl/queries';
 import { useNow } from '@/utils/useNow';
 
@@ -54,6 +61,7 @@ export function useGameweekView() {
     [people.participants],
   );
   const picks = useEntryPicks(entryIds, gameweekId);
+  const transfersQuery = useEntryTransfers(entryIds, gameweekId);
 
   const lookups = useMemo<Lookups>(() => {
     const players = new Map((season.data?.players ?? []).map((p) => [p.id, p] as const));
@@ -93,6 +101,21 @@ export function useGameweekView() {
     [lineups, points],
   );
   const matrix = useMemo(() => ownershipMatrix(lineups, points), [lineups, points]);
+  /** Each team's transfers for this GW with live points (absent while loading or failed). */
+  const transfers = useMemo(() => {
+    const result = new Map<number, TransferSummary>();
+    if (gameweekId === undefined) return result;
+    for (const lineup of lineups) {
+      const list = transfersQuery.transfers[lineup.entryId];
+      if (list) {
+        result.set(
+          lineup.entryId,
+          summarizeTransfers(list, gameweekId, points, lineup.transferCost),
+        );
+      }
+    }
+    return result;
+  }, [gameweekId, lineups, transfersQuery.transfers, points]);
 
   const { refresh: refreshPicks } = picks;
   const { refetch: refetchLive } = live;
@@ -147,6 +170,11 @@ export function useGameweekView() {
     teamPoints,
     importance,
     matrix,
+    transfers: {
+      byEntry: transfers,
+      isPending: transfersQuery.isPending,
+      failedEntryIds: transfersQuery.failedEntryIds,
+    },
     autoRefreshing: matchLive,
     isFetching: live.isFetching || matchesQuery.isFetching || picks.isFetching,
     updatedAt: updatedTimes.length ? new Date(Math.min(...updatedTimes)) : null,

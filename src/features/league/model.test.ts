@@ -56,7 +56,17 @@ describe('parseMonthDoc', () => {
           { id: 10, name: 'Gameweek 10', deadline: 'x', status: 'finished', dataChecked: true },
         ],
         scores: {
-          '5': [{ gameweek: 10, points: 50, transferCost: 4, benchPoints: 2, chip: null }],
+          '5': [
+            {
+              gameweek: 10,
+              points: 50,
+              transferCost: 4,
+              benchPoints: 2,
+              chip: null,
+              teamValue: 1021,
+              bank: 'x',
+            },
+          ],
         },
         rules: { entryFee: 200, monthPoolShare: 0.4, prizeSplit: [3, 1] },
         leagueName: 'FPLừa 26/27',
@@ -65,6 +75,8 @@ describe('parseMonthDoc', () => {
     expect(doc?.status).toBe('finalized');
     expect(doc?.snapshot?.leagueName).toBe('FPLừa 26/27');
     expect(doc?.snapshot?.scores[5]?.[0]?.transferCost).toBe(4);
+    expect(doc?.snapshot?.scores[5]?.[0]?.teamValue).toBe(1021);
+    expect(doc?.snapshot?.scores[5]?.[0]).not.toHaveProperty('bank');
     expect(doc?.snapshot?.rules.prizeSplit).toEqual([3, 1]);
   });
 

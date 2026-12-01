@@ -8,12 +8,16 @@ import {
   computeMonthStandings,
   groupGameweeksByMonth,
   pickDefaultMonth,
+  teamValueAt,
   toMonthKey,
+  usedChips,
   type GameweekMonthOverrides,
   type Gameweek,
   type MonthKey,
   type Participant,
   type PrizeRules,
+  type TeamValue,
+  type UsedChip,
 } from '@/domain/league';
 import { seasonLabels } from '@/domain/shared/season';
 import { DEFAULT_LEAGUE, useCalendarSettings, useLeagueSettings } from '@/features/settings';
@@ -29,6 +33,12 @@ import { useNow } from '@/utils/useNow';
 import { monthsAwaitingFinalization, type MonthSnapshot } from '../model';
 import { useLiveGameweekScores } from './useLiveGameweekScores';
 import { useMonthDoc, useSavedMonths } from './useMonths';
+
+/** Shown under a player's name: chips played (current set) and team value. Display only. */
+export interface SquadInfo {
+  chips: UsedChip[];
+  teamValue: TeamValue | null;
+}
 
 export interface MonthOption {
   key: MonthKey;
@@ -162,11 +172,16 @@ export function useMonthView(monthKey: MonthKey) {
     return season.data.gameweeks.filter((gw) => month.gameweekIds.includes(gw.id));
   }, [snapshot, seasonMonths, season.data, monthKey]);
 
-  const needsLiveScores =
-    !snapshot && participants.length > 0 && gameweeks.some((gw) => gw.status !== 'upcoming');
+  const anyStarted = gameweeks.some((gw) => gw.status !== 'upcoming');
+  const needsLiveScores = !snapshot && participants.length > 0 && anyStarted;
+  // Months of this season that need no live scores (finalized, or not started yet) still load
+  // FPL's histories, only for the chips and team value under each name (a snapshot holds the
+  // month's own GWs only). Errors are ignored there.
+  const inSeason = monthOptions.options.find((o) => o.key === monthKey)?.inSeason ?? false;
+  const loadHistories = needsLiveScores || (inSeason && participants.length > 0);
   const entryIds = useMemo(
-    () => (needsLiveScores ? participants.map((p) => p.entryId) : NO_IDS),
-    [needsLiveScores, participants],
+    () => (loadHistories ? participants.map((p) => p.entryId) : NO_IDS),
+    [loadHistories, participants],
   );
 
   // Auto-refresh points only while a match of this month is being played. Kickoff times are known
@@ -179,7 +194,7 @@ export function useMonthView(monthKey: MonthKey) {
   const liveInterval = matchLive ? LIVE_REFRESH_INTERVAL_MS : false;
   // Keep fixtures fresh while live too, so we notice when the last match finishes.
   useFixtures(liveInterval);
-  const histories = useEntryHistories(entryIds, needsLiveScores, liveInterval);
+  const histories = useEntryHistories(entryIds, loadHistories, liveInterval);
   const eventStatus = useEventStatus();
 
   // The league's real name from FPL (same standings call the players list uses, so it is shared
@@ -221,18 +236,30 @@ export function useMonthView(monthKey: MonthKey) {
     [gameweeks, participants, scores, rules, penaltyFree],
   );
 
+  const squads = useMemo(() => {
+    const result: Record<number, SquadInfo> = {};
+    for (const p of participants) {
+      // FPL's full history knows earlier chips; a snapshot alone only knows the month's GWs.
+      const list = liveScores[p.entryId] ?? scores[p.entryId] ?? [];
+      result[p.entryId] = {
+        chips: usedChips(list, monthGameweekIds),
+        teamValue: teamValueAt(list, monthGameweekIds),
+      };
+    }
+    return result;
+  }, [participants, liveScores, scores, monthGameweekIds]);
+
   const scoresComplete =
     !needsLiveScores || (!histories.isPending && histories.failedEntryIds.length === 0);
   // Never freeze results from cached data while FPL can't be reached.
   const refreshError =
     monthOptions.refreshError ??
     (snapshot ? null : (histories.refreshError ?? liveLineups.refreshError));
-  const updatedTimes = [season.dataUpdatedAt, histories.oldestUpdatedAt ?? 0].filter((t) => t > 0);
-  const pointsTimes = [
-    histories.oldestUpdatedAt ?? 0,
-    league.dataUpdatedAt,
-    liveLineups.updatedAt ?? 0,
-  ].filter((t) => t > 0);
+  const historiesUpdatedAt = needsLiveScores ? (histories.oldestUpdatedAt ?? 0) : 0;
+  const updatedTimes = [season.dataUpdatedAt, historiesUpdatedAt].filter((t) => t > 0);
+  const pointsTimes = [historiesUpdatedAt, league.dataUpdatedAt, liveLineups.updatedAt ?? 0].filter(
+    (t) => t > 0,
+  );
   const pointsUpdatedAt = pointsTimes.length ? new Date(Math.min(...pointsTimes)) : null;
   const { refresh: refreshHistories } = histories;
   const { refetch: refetchLeague } = league;
@@ -293,14 +320,16 @@ export function useMonthView(monthKey: MonthKey) {
     gameweeks,
     participants,
     standings,
+    /** Chips and team value per entry id, for the points table. */
+    squads,
     scores: {
       needed: needsLiveScores,
       /** A match of this month is being played: points refresh automatically. */
       autoRefreshing: matchLive,
       isPending: needsLiveScores && histories.isPending,
-      isFetching: histories.isFetching || liveLineups.isFetching,
-      failedEntryIds: histories.failedEntryIds,
-      errors: histories.errors,
+      isFetching: needsLiveScores && (histories.isFetching || liveLineups.isFetching),
+      failedEntryIds: needsLiveScores ? histories.failedEntryIds : NO_IDS,
+      errors: needsLiveScores ? histories.errors : [],
       refetch: histories.refetch,
       /** When the points on screen were fetched (oldest of histories, standings and live data). */
       updatedAt: pointsUpdatedAt,

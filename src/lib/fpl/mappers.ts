@@ -108,6 +108,8 @@ export function mapEntryHistory(history: FplEntryHistoryResponse): GameweekScore
     transferCost: h.event_transfers_cost ?? 0,
     benchPoints: h.points_on_bench ?? 0,
     chip: chipByEvent.get(h.event) ?? null,
+    ...(typeof h.value === 'number' ? { teamValue: h.value } : {}),
+    ...(typeof h.bank === 'number' ? { bank: h.bank } : {}),
   }));
 }
 

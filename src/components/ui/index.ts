@@ -1,6 +1,7 @@
 export { Alert } from './Alert';
 export { Badge, type BadgeTone } from './Badge';
 export { Button } from './Button';
+export { ChipBadge } from './ChipBadge';
 export { Card } from './Card';
 export { cn } from './cn';
 export { PageHeader } from './PageHeader';

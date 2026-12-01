@@ -57,8 +57,11 @@ export function applyLiveScores(
   const result: Record<number, GameweekScore[]> = {};
   for (const [key, history] of Object.entries(scores)) result[Number(key)] = [...history];
   for (const [entryId, score] of live) {
-    const history = (result[entryId] ?? []).filter((s) => s.gameweek !== score.gameweek);
-    result[entryId] = [...history, score].sort((a, b) => a.gameweek - b.gameweek);
+    const previous = result[entryId] ?? [];
+    const history = previous.filter((s) => s.gameweek !== score.gameweek);
+    // Keep what the live score doesn't know (team value, bank) from FPL's history.
+    const known = previous.find((s) => s.gameweek === score.gameweek);
+    result[entryId] = [...history, { ...known, ...score }].sort((a, b) => a.gameweek - b.gameweek);
   }
   return result;
 }

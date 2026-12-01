@@ -1,8 +1,8 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import type { EntryPicks, Match, PlayerLive } from '@/domain/gameweek';
+import type { EntryPicks, Match, PlayerLive, Transfer } from '@/domain/gameweek';
 import { fplApi } from './client';
-import { mapLive, mapMatches, mapPicks } from './gameweekMappers';
+import { mapLive, mapMatches, mapPicks, mapTransfers } from './gameweekMappers';
 import { fplKeys, splitQueryError, type RefetchInterval } from './queries';
 
 const MINUTE = 60_000;
@@ -106,6 +106,54 @@ export function useEntryPicks(
       queryKey: fplKeys.picks(entryId, gameweek ?? 0),
       queryFn: async ({ signal }: { signal: AbortSignal }) =>
         mapPicks(entryId, await fplApi.entryPicks(entryId, gameweek as number, signal)),
+      enabled,
+      staleTime: 10 * MINUTE,
+    })),
+    combine,
+  });
+}
+
+export interface EntryTransfersResult {
+  /** Every transfer of the season by entry id (only entries that loaded). */
+  transfers: Record<number, Transfer[]>;
+  isPending: boolean;
+  /** Entries whose transfers could not be loaded at all. */
+  failedEntryIds: number[];
+}
+
+/**
+ * Loads the season's transfers of every given entry in parallel, as seen during `gameweek`. A
+ * gameweek's transfers are fixed at its deadline, so they are refreshed rarely; a new gameweek
+ * always fetches again. Pass a referentially stable `entryIds` array.
+ */
+export function useEntryTransfers(
+  entryIds: readonly number[],
+  gameweek: number | undefined,
+): EntryTransfersResult {
+  const enabled = typeof gameweek === 'number';
+  const combine = useCallback(
+    (results: UseQueryResult<Transfer[]>[]): EntryTransfersResult => {
+      const transfers: Record<number, Transfer[]> = {};
+      const failedEntryIds: number[] = [];
+      results.forEach((r, i) => {
+        const entryId = entryIds[i] as number;
+        if (r.data) transfers[entryId] = r.data;
+        if (splitQueryError(r).blocking) failedEntryIds.push(entryId);
+      });
+      return {
+        transfers,
+        isPending: enabled && results.some((r) => r.isPending),
+        failedEntryIds,
+      };
+    },
+    [entryIds, enabled],
+  );
+
+  return useQueries({
+    queries: entryIds.map((entryId) => ({
+      queryKey: fplKeys.transfers(entryId, gameweek ?? 0),
+      queryFn: async ({ signal }: { signal: AbortSignal }) =>
+        mapTransfers(await fplApi.entryTransfers(entryId, signal)),
       enabled,
       staleTime: 10 * MINUTE,
     })),

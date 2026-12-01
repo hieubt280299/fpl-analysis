@@ -99,6 +99,10 @@ export interface FplEntryEventHistory {
   event_transfers: number;
   event_transfers_cost: number;
   points_on_bench: number;
+  /** Team value incl. the bank, in £0.1m (1021 = £102.1m). */
+  value: number;
+  /** Money in the bank, in £0.1m. */
+  bank: number;
 }
 
 export interface FplChipPlay {
@@ -139,4 +143,15 @@ export interface FplPicksResponse {
   automatic_subs: Array<{ element_in: number; element_out: number; event: number }>;
   entry_history: { event_transfers_cost: number };
   picks: FplPick[];
+}
+
+/** GET /entry/{id}/transfers/ — every transfer of the season, newest first. Costs in £0.1m. */
+export interface FplTransfer {
+  element_in: number;
+  element_in_cost: number;
+  element_out: number;
+  element_out_cost: number;
+  entry: number;
+  event: number;
+  time: string;
 }

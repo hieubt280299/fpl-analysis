@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Gameweek, GameweekCell, MonthStandings } from '@/domain/league';
 import { sum } from '@/domain/shared/math';
-import { Badge, Card, cn, SortHeader } from '@/components/ui';
+import { Card, ChipBadge, cn, SortHeader } from '@/components/ui';
 import { chipLabel } from '@/utils/format';
 import {
   DEFAULT_POINTS_SORT,
@@ -10,6 +10,8 @@ import {
   type PointsSort,
   type PointsSortKey,
 } from '../utils/order';
+import type { SquadInfo } from '../hooks/useMonthView';
+import { SquadNote } from './SquadNote';
 
 function placeClass(position: number | null): string | undefined {
   if (position === 1) return 'bg-emerald-300/70 font-semibold';
@@ -100,10 +102,10 @@ function TieBreakerNote({ bench, chips }: { bench: number; chips?: number }) {
 /** GW cell: gross points (what the GW is ranked on), with the hit shown underneath. */
 function ScoreCell({
   cell,
-  showTieBreakers,
+  showMoreInfo,
 }: {
   cell: GameweekCell | undefined;
-  showTieBreakers: boolean;
+  showMoreInfo: boolean;
 }) {
   if (!cell || cell.points === null) {
     return <td className="num text-slate-300">–</td>;
@@ -111,15 +113,11 @@ function ScoreCell({
   return (
     <td className={cn('num', placeClass(cell.position))} title={cellTitle(cell)}>
       <div className="flex items-center justify-end gap-1.5">
-        {cell.score?.chip && (
-          <Badge tone="info" title={chipLabel(cell.score.chip).long}>
-            {chipLabel(cell.score.chip).short}
-          </Badge>
-        )}
+        {cell.score?.chip && <ChipBadge chip={cell.score.chip} />}
         <span>{cell.points}</span>
       </div>
       <HitNote charged={cell.transferCost} waived={cell.waivedCost} />
-      {showTieBreakers && <TieBreakerNote bench={cell.score?.benchPoints ?? 0} />}
+      {showMoreInfo && <TieBreakerNote bench={cell.score?.benchPoints ?? 0} />}
     </td>
   );
 }
@@ -127,13 +125,16 @@ function ScoreCell({
 export function PointsTable({
   standings,
   penaltyFree,
+  squads,
 }: {
   standings: MonthStandings;
   penaltyFree: Readonly<Record<number, number>>;
+  /** Team value and chips played, by entry id. */
+  squads: Readonly<Record<number, SquadInfo>>;
 }) {
   const { columns, rows, monthState, penaltyFreeGameweek } = standings;
   const [sort, setSort] = useState<PointsSort>(DEFAULT_POINTS_SORT);
-  const [showTieBreakers, setShowTieBreakers] = useState(false);
+  const [showMoreInfo, setShowMoreInfo] = useState(false);
   const sortedRows = useMemo(() => sortPointsRows(rows, sort), [rows, sort]);
   const onSort = (key: PointsSortKey) => setSort(nextPointsSort(sort, key));
   // The arrow shows "highest first" as ▼.
@@ -156,7 +157,11 @@ export function PointsTable({
           <li>Month: total points after hits.</li>
           <li>Live GW: points include expected auto-subs and bonus, like the Current GW page.</li>
           <li>Green = 1st, light green = 2nd. “=” means a shared place.</li>
-          <li>Same points? Fewer chips wins, then more bench points (Show chips & bench).</li>
+          <li>Same points? Fewer chips wins, then more bench points (Show more info).</li>
+          <li>
+            Show more info: team value and chips played under each name. BB1 = Bench Boost of the
+            1st set (GW1–19), BB2 = 2nd set (GW20–38).
+          </li>
         </ul>
       }
       description={
@@ -170,10 +175,10 @@ export function PointsTable({
         <button
           type="button"
           className="text-xs text-slate-400 hover:text-slate-700 hover:underline"
-          aria-pressed={showTieBreakers}
-          onClick={() => setShowTieBreakers((v) => !v)}
+          aria-pressed={showMoreInfo}
+          onClick={() => setShowMoreInfo((v) => !v)}
         >
-          {showTieBreakers ? 'Hide' : 'Show'} chips & bench
+          {showMoreInfo ? 'Hide' : 'Show'} more info
         </button>
       }
       flush
@@ -221,12 +226,13 @@ export function PointsTable({
                   <div className="hidden text-xs text-slate-500 sm:block">
                     {row.participant.entryName}
                   </div>
+                  {showMoreInfo && <SquadNote squad={squads[row.participant.entryId]} />}
                 </td>
                 {columns.map(({ gameweek }) => (
                   <ScoreCell
                     key={gameweek.id}
                     cell={row.gameweeks[gameweek.id]}
-                    showTieBreakers={showTieBreakers}
+                    showMoreInfo={showMoreInfo}
                   />
                 ))}
                 <td
@@ -238,7 +244,7 @@ export function PointsTable({
                   ) : (
                     <>
                       {row.month.points}
-                      {showTieBreakers && (
+                      {showMoreInfo && (
                         <TieBreakerNote bench={row.month.benchPoints} chips={row.month.chipsUsed} />
                       )}
                     </>

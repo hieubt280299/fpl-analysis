@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapLive, mapMatches, mapPicks, mapPlayers } from './gameweekMappers';
+import { mapLive, mapMatches, mapPicks, mapPlayers, mapTransfers } from './gameweekMappers';
 import type { FplFixture, FplPicksResponse } from './types';
 
 describe('mapPlayers', () => {
@@ -124,5 +124,27 @@ describe('mapPicks', () => {
         },
       ],
     });
+  });
+});
+
+describe('mapTransfers', () => {
+  it('keeps gameweek, players and time (real GW10 transfer, Nov 2026)', () => {
+    expect(
+      mapTransfers([
+        {
+          element_in: 8,
+          element_in_cost: 59,
+          element_out: 31,
+          element_out_cost: 46,
+          entry: 5227097,
+          event: 10,
+          time: '2026-11-06T06:29:27.521262Z',
+        },
+      ]),
+    ).toEqual([{ gameweek: 10, playerIn: 8, playerOut: 31, time: '2026-11-06T06:29:27.521262Z' }]);
+  });
+
+  it('returns an empty list for an unexpected response', () => {
+    expect(mapTransfers(null as unknown as [])).toEqual([]);
   });
 });

@@ -278,7 +278,11 @@ function ScoresSection({ view }: { view: ReturnType<typeof useMonthView> }) {
           />
         </div>
       )}
-      <PointsTable standings={standings} penaltyFree={view.monthDoc?.penaltyFree ?? {}} />
+      <PointsTable
+        standings={standings}
+        penaltyFree={view.monthDoc?.penaltyFree ?? {}}
+        squads={view.squads}
+      />
       <PrizesTable standings={standings} />
     </>
   );

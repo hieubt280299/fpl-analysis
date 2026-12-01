@@ -62,6 +62,12 @@ describe('applyLiveScores', () => {
     expect(out[HUY]).toEqual([score(9, 510), score(10, 44, 4), live(13, 5, 'bboost')]);
   });
 
+  it("keeps FPL's team value and bank for that gameweek", () => {
+    const history = [{ ...score(11, 0, 4), teamValue: 1021, bank: 5 }];
+    const out = applyLiveScores({ 1: history }, new Map([[1, live(13)]]));
+    expect(out[1]).toEqual([{ ...live(13), teamValue: 1021, bank: 5 }]);
+  });
+
   it('adds the gameweek when the history does not have it yet, in gameweek order', () => {
     const out = applyLiveScores({ 1: [score(10, 60), score(12, 0)] }, new Map([[1, live(8)]]));
     expect(out[1]?.map((s) => s.gameweek)).toEqual([10, 11, 12]);

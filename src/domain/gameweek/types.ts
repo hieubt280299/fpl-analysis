@@ -83,6 +83,16 @@ export interface EntryPicks {
   transferCost: number;
 }
 
+/** A transfer a manager made (`entry/{id}/transfers/`). */
+export interface Transfer {
+  /** The gameweek the transfer counts for. */
+  gameweek: number;
+  playerIn: number;
+  playerOut: number;
+  /** ISO time the transfer was made. */
+  time: string;
+}
+
 /** A pick after (projected) automatic substitutions and captaincy. */
 export interface LineupPick {
   playerId: number;

@@ -15,6 +15,11 @@ export function formatGold(value: number): string {
   return `${formatAmount(value)} ${CURRENCY_LABEL}`;
 }
 
+/** FPL money in £0.1m: 1021 → "102.1m". */
+export function formatTeamValue(tenths: number): string {
+  return `${(tenths / 10).toFixed(1)}m`;
+}
+
 export function formatPercent(fraction: number): string {
   return percentFormatter.format(fraction);
 }

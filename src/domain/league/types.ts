@@ -61,6 +61,10 @@ export interface GameweekScore {
   benchPoints: number;
   /** FPL chip name played this GW (`wildcard`, `freehit`, `bboost`, `3xc`, …) or null. */
   chip: string | null;
+  /** Team value incl. the bank in £0.1m (FPL `value`, 1021 = £102.1m). Display only. */
+  teamValue?: number;
+  /** Money in the bank in £0.1m (FPL `bank`). Display only. */
+  bank?: number;
 }
 
 export interface PrizeRules {

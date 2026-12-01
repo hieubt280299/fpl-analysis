@@ -17,6 +17,9 @@ describe('resolveFplTarget', () => {
     expect(resolveFplTarget(at('path=entry/130307/event/11/picks/'))?.url.href).toBe(
       'https://fantasy.premierleague.com/api/entry/130307/event/11/picks/',
     );
+    expect(resolveFplTarget(at('path=entry/130307/transfers/'))?.url.href).toBe(
+      'https://fantasy.premierleague.com/api/entry/130307/transfers/',
+    );
     expect(resolveFplTarget(at('path=event/11/live/'))?.url.href).toBe(
       'https://fantasy.premierleague.com/api/event/11/live/',
     );
@@ -42,7 +45,7 @@ describe('resolveFplTarget', () => {
       'me/',
       'entry/abc/history/',
       '../secret/',
-      'entry/1/transfers/',
+      'entry/1/transfers/latest/',
       'entry/1/event/x/picks/',
       'event/11/live/extra/',
       '',

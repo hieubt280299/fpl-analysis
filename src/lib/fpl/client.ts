@@ -6,6 +6,7 @@ import type {
   FplLeagueStandingsResponse,
   FplLiveResponse,
   FplPicksResponse,
+  FplTransfer,
 } from './types';
 
 /**
@@ -100,6 +101,10 @@ export const fplApi = {
   /** Every player's live minutes and points for a gameweek. */
   gameweekLive: (gameweek: number, signal?: AbortSignal) =>
     fplGet<FplLiveResponse>(`event/${gameweek}/live/`, {}, signal),
+
+  /** Every transfer a manager made this season. */
+  entryTransfers: (entryId: number, signal?: AbortSignal) =>
+    fplGet<FplTransfer[]>(`entry/${entryId}/transfers/`, {}, signal),
 
   /** A manager's 15 picks, captaincy and chip for a gameweek. */
   entryPicks: (entryId: number, gameweek: number, signal?: AbortSignal) =>

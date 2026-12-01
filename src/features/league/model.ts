@@ -107,6 +107,8 @@ function parseScore(value: unknown): GameweekScore | null {
     transferCost: toNumber(value.transferCost),
     benchPoints: toNumber(value.benchPoints),
     chip: typeof value.chip === 'string' ? value.chip : null,
+    ...(typeof value.teamValue === 'number' ? { teamValue: value.teamValue } : {}),
+    ...(typeof value.bank === 'number' ? { bank: value.bank } : {}),
   };
 }
 

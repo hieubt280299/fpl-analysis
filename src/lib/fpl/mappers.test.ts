@@ -13,6 +13,8 @@ describe('mapEntryHistory', () => {
           event_transfers: 0,
           event_transfers_cost: 0,
           points_on_bench: 13,
+          value: 1017,
+          bank: 0,
         },
         {
           event: 10,
@@ -21,6 +23,8 @@ describe('mapEntryHistory', () => {
           event_transfers: 2,
           event_transfers_cost: 4,
           points_on_bench: 3,
+          value: 1021,
+          bank: 5,
         },
       ],
       chips: [
@@ -29,8 +33,24 @@ describe('mapEntryHistory', () => {
       ],
     });
     expect(scores).toEqual([
-      { gameweek: 9, points: 66, transferCost: 0, benchPoints: 13, chip: 'freehit' },
-      { gameweek: 10, points: 44, transferCost: 4, benchPoints: 3, chip: null },
+      {
+        gameweek: 9,
+        points: 66,
+        transferCost: 0,
+        benchPoints: 13,
+        chip: 'freehit',
+        teamValue: 1017,
+        bank: 0,
+      },
+      {
+        gameweek: 10,
+        points: 44,
+        transferCost: 4,
+        benchPoints: 3,
+        chip: null,
+        teamValue: 1021,
+        bank: 5,
+      },
     ]);
   });
 });

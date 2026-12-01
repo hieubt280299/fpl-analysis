@@ -5,3 +5,4 @@ export * from './ranking';
 export * from './monthStandings';
 export * from './progress';
 export * from './liveScores';
+export * from './squad';

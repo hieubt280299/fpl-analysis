@@ -28,6 +28,9 @@ export const fplKeys = {
   gameweekLive: (gameweek: number) => [...fplKeys.all, 'live', gameweek] as const,
   picks: (entryId: number, gameweek: number) =>
     [...fplKeys.all, 'picks', entryId, gameweek] as const,
+  /** Per GW, so a list fetched before a deadline is never reused for the GW after it. */
+  transfers: (entryId: number, gameweek: number) =>
+    [...fplKeys.all, 'transfers', entryId, gameweek] as const,
 };
 
 export interface SeasonData {

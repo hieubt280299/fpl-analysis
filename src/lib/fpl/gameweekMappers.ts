@@ -7,8 +7,15 @@ import type {
   Player,
   PlayerLive,
   PlayerPosition,
+  Transfer,
 } from '@/domain/gameweek';
-import type { FplElement, FplFixture, FplLiveResponse, FplPicksResponse } from './types';
+import type {
+  FplElement,
+  FplFixture,
+  FplLiveResponse,
+  FplPicksResponse,
+  FplTransfer,
+} from './types';
 
 const MATCH_STATS: readonly MatchStatId[] = [
   'goals_scored',
@@ -100,4 +107,14 @@ export function mapPicks(entryId: number, response: FplPicksResponse): EntryPick
     })),
     transferCost: response.entry_history?.event_transfers_cost ?? 0,
   };
+}
+
+/** A manager's transfers (FPL lists them newest first; prices are dropped). */
+export function mapTransfers(transfers: readonly FplTransfer[]): Transfer[] {
+  return (Array.isArray(transfers) ? transfers : []).map((t) => ({
+    gameweek: t.event,
+    playerIn: t.element_in,
+    playerOut: t.element_out,
+    time: t.time ?? '',
+  }));
 }

@@ -29,6 +29,7 @@ export const FPL_ROUTES: readonly FplRoute[] = [
   { pattern: /^entry\/\d{1,10}\/$/, cdnTtl: 120 },
   { pattern: /^entry\/\d{1,10}\/history\/$/, cdnTtl: 60 },
   { pattern: /^entry\/\d{1,10}\/event\/\d{1,2}\/picks\/$/, cdnTtl: 120 },
+  { pattern: /^entry\/\d{1,10}\/transfers\/$/, cdnTtl: 120 },
   { pattern: /^event\/\d{1,2}\/live\/$/, cdnTtl: 60 },
 ];
 
