@@ -1,16 +1,33 @@
 import { useState } from 'react';
 import { MATRIX_PAGE_SIZE } from '@/config/gameweek';
+import { TEAM_COLORS, type TeamColors } from '@/config/teams';
 import type { MatrixCell } from '@/domain/gameweek';
 import { Card, cn, Pagination } from '@/components/ui';
-import type { GameweekView } from '../hooks/useGameweekView';
+import type { GameweekView, Lookups } from '../hooks/useGameweekView';
 import { PlayerMatchStatus } from './PlayerMatchStatus';
 import { PlayerName } from './PlayerName';
+import { teamCellStyle } from '../utils/teamStyle';
+
+/**
+ * Fixed columns (Player, Match, Pts) use table-fixed widths so every team column gets the same
+ * share of what is left. Their widths at `sm` (rem) + a minimum per team column set the table's
+ * min-width, so many teams scroll sideways instead of squeezing.
+ */
+const FIXED_COLUMNS_REM = 12 + 8 + 3.5;
+const TEAM_COLUMN_MIN_REM = 5.5;
+
+/** The player's club colours, if known (tint + kit bar on the name cell). */
+function teamColors(playerId: number, lookups: Lookups): TeamColors | undefined {
+  const player = lookups.player(playerId);
+  const team = player ? lookups.team(player.teamId) : undefined;
+  return team ? TEAM_COLORS[team.code] : undefined;
+}
 
 function Cell({ cell }: { cell: MatrixCell | undefined }) {
   if (!cell) return <td />;
   if (cell.multiplier === 0) {
     return (
-      <td className="num text-xs text-slate-400" title="On the bench">
+      <td className="num text-xs text-slate-500" title="On the bench">
         bench
       </td>
     );
@@ -59,7 +76,10 @@ export function OwnershipMatrix({ view }: { view: GameweekView }) {
           <li>Each cell: the points that player gives that team. C = captain ×2, TC = ×3.</li>
           <li>“bench” = owned but not counting. Empty = not owned.</li>
           <li>Match: Done, In play (minute), or the match still to come (H = home, A = away).</li>
-          <li>Ordered by live points.</li>
+          <li>
+            Player names show their club colours: shirt and shorts, or a striped bar for a striped
+            shirt. Ordered by live points.
+          </li>
         </ul>
       }
       description={`${matrix.length} players`}
@@ -70,7 +90,20 @@ export function OwnershipMatrix({ view }: { view: GameweekView }) {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="data-table">
+            <table
+              className="data-table table-fixed"
+              style={{
+                minWidth: `${FIXED_COLUMNS_REM + columns.length * TEAM_COLUMN_MIN_REM}rem`,
+              }}
+            >
+              <colgroup>
+                <col className="w-36 sm:w-48" />
+                <col className="w-28 sm:w-32" />
+                <col className="w-14" />
+                {columns.map((p) => (
+                  <col key={p.entryId} />
+                ))}
+              </colgroup>
               <thead>
                 <tr>
                   <th className="sticky left-0 z-10">Player</th>
@@ -78,33 +111,40 @@ export function OwnershipMatrix({ view }: { view: GameweekView }) {
                   <th className="num">Pts</th>
                   {columns.map((p) => (
                     <th key={p.entryId} className="num" title={`${p.playerName} · ${p.entryName}`}>
-                      <span className="inline-block max-w-[6rem] truncate align-bottom">
-                        {p.playerName}
-                      </span>
+                      <span className="block truncate">{p.playerName}</span>
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
-                  <tr key={row.playerId}>
-                    {/* Pinned so names stay visible while swiping across managers on a phone. */}
-                    <td className="sticky left-0 z-10 max-w-[9rem] truncate bg-inherit sm:max-w-none">
-                      <PlayerName playerId={row.playerId} lookups={lookups} />
-                    </td>
-                    <td>
-                      <PlayerMatchStatus
-                        playerId={row.playerId}
-                        lookups={lookups}
-                        timeZone={view.people.timeZone}
-                      />
-                    </td>
-                    <td className="num font-semibold">{row.points}</td>
-                    {columns.map((p) => (
-                      <Cell key={p.entryId} cell={row.cells[p.entryId]} />
-                    ))}
-                  </tr>
-                ))}
+                {rows.map((row) => {
+                  return (
+                    <tr key={row.playerId}>
+                      {/* Pinned so names stay visible while swiping across managers on a phone. */}
+                      <td
+                        className="sticky left-0 z-10 truncate bg-inherit pl-5"
+                        style={teamCellStyle(teamColors(row.playerId, lookups))}
+                      >
+                        <PlayerName
+                          playerId={row.playerId}
+                          lookups={lookups}
+                          teamClassName="text-slate-600"
+                        />
+                      </td>
+                      <td className="truncate">
+                        <PlayerMatchStatus
+                          playerId={row.playerId}
+                          lookups={lookups}
+                          timeZone={view.people.timeZone}
+                        />
+                      </td>
+                      <td className="num font-semibold">{row.points}</td>
+                      {columns.map((p) => (
+                        <Cell key={p.entryId} cell={row.cells[p.entryId]} />
+                      ))}
+                    </tr>
+                  );
+                })}
               </tbody>
               <tfoot>
                 <tr>

@@ -26,7 +26,7 @@ function FixtureChip({
     case 'done':
     case 'done-provisional':
       return (
-        <span className="text-slate-500" title={`Played ${vs}`}>
+        <span className="text-slate-600" title={`Played ${vs}`}>
           Done
         </span>
       );
@@ -59,7 +59,7 @@ export function PlayerMatchStatus({
   return (
     <span className={cn('whitespace-nowrap text-[11px]', className)}>
       {fixtures.length === 0 ? (
-        <span className="text-slate-400">No match</span>
+        <span className="text-slate-600">No match</span>
       ) : (
         fixtures.map((f, i) => (
           <span key={f.match.id}>
