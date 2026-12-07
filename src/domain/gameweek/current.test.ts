@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Gameweek } from '@/domain/league';
-import { currentGameweek, isAnyMatchLive } from './current';
+import { currentGameweek, isAnyMatchLive, nextDeadline } from './current';
 import type { Match } from './types';
 
 const gw = (id: number, status: Gameweek['status']): Gameweek => ({
@@ -16,6 +16,28 @@ describe('currentGameweek', () => {
     expect(currentGameweek([gw(10, 'finished'), gw(11, 'live'), gw(12, 'upcoming')])?.id).toBe(11);
     expect(currentGameweek([gw(10, 'finished'), gw(11, 'upcoming')])?.id).toBe(10);
     expect(currentGameweek([gw(1, 'upcoming')])).toBeUndefined();
+  });
+});
+
+describe('nextDeadline', () => {
+  const at = (id: number, deadline: string): Gameweek => ({ ...gw(id, 'upcoming'), deadline });
+  const gameweeks = [
+    at(16, '2026-12-12T11:00:00Z'),
+    at(15, '2026-12-05T13:30:00Z'),
+    at(17, '2026-12-19T11:00:00Z'),
+  ];
+
+  it('is the earliest deadline still to come', () => {
+    expect(nextDeadline(gameweeks, Date.parse('2026-12-07T00:00:00Z'))?.id).toBe(16);
+    expect(nextDeadline(gameweeks, Date.parse('2026-12-01T00:00:00Z'))?.id).toBe(15);
+  });
+
+  it('moves on as soon as a deadline passes', () => {
+    expect(nextDeadline(gameweeks, Date.parse('2026-12-12T11:00:00Z'))?.id).toBe(17);
+  });
+
+  it('is undefined after the last deadline', () => {
+    expect(nextDeadline(gameweeks, Date.parse('2027-06-01T00:00:00Z'))).toBeUndefined();
   });
 });
 

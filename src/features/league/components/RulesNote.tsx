@@ -5,7 +5,7 @@ import { formatGold, formatPercent } from '@/utils/format';
 export function RulesNote() {
   const [winner, runnerUp] = LEAGUE_RULES.prizeSplit;
   return (
-    <details className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
+    <details className="rounded-lg border border-slate-200 bg-surface px-4 py-3 text-sm text-slate-600 shadow-sm">
       <summary className="cursor-pointer font-medium text-slate-800">Rules</summary>
       <ul className="mt-3 list-disc space-y-1.5 pl-5">
         <li>Each player pays {formatGold(LEAGUE_RULES.entryFee)} per month.</li>

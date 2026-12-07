@@ -10,6 +10,13 @@ export function currentGameweek(gameweeks: readonly Gameweek[]): Gameweek | unde
   return gameweeks.filter((gw) => gw.status !== 'upcoming').at(-1);
 }
 
+/** The next gameweek whose deadline is still to come (by the clock, not FPL's status), if any. */
+export function nextDeadline(gameweeks: readonly Gameweek[], now: number): Gameweek | undefined {
+  return gameweeks
+    .filter((gw) => Date.parse(gw.deadline) > now)
+    .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline))[0];
+}
+
 /**
  * True while a match is being played: from kickoff until FPL marks it finished (provisionally),
  * capped at MAX_MATCH_DURATION_MS after kickoff in case FPL's flag arrives late.

@@ -26,6 +26,7 @@ export function PrizesTable({ standings }: { standings: MonthStandings }) {
   return (
     <Card
       title="Prizes"
+      collapsible={{ id: 'league-prizes' }}
       info="Players with the same points, chips and bench share the prize. Orange = not final yet."
       flush
     >

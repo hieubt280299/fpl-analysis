@@ -73,6 +73,11 @@ export interface PrizeRules {
   monthPoolShare: number;
   /** Prize ratio by position, e.g. [3, 1] = winner gets 3/4, runner-up 1/4. */
   prizeSplit: readonly number[];
+  /**
+   * A Bench Boost gameweek counts 0 bench points in the tie-breaker. Missing/false (months
+   * finalized before the rule) = FPL's `points_on_bench` as it is.
+   */
+  zeroBenchOnBenchBoost?: boolean;
 }
 
 /**

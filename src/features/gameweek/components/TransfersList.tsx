@@ -100,7 +100,7 @@ export function TransfersList({
             className="text-xs"
             title="Points of players in − players out − hit (live, no captain or bench)"
           >
-            {summary.cost > 0 && <span className="mr-2 text-red-600">hit −{summary.cost}</span>}
+            {summary.cost > 0 && <span className="mr-2 text-red-700">hit −{summary.cost}</span>}
             <span
               className={cn(
                 'font-semibold tabular-nums',

@@ -110,7 +110,7 @@ export function MonthGameweeksEditor({
                     <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-slate-50">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-500"
+                        className="h-4 w-4 rounded border-slate-300 text-accent focus:ring-brand-500"
                         checked={selected.has(id)}
                         onChange={() => toggle(id)}
                       />

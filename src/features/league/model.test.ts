@@ -80,6 +80,23 @@ describe('parseMonthDoc', () => {
     expect(doc?.snapshot?.rules.prizeSplit).toEqual([3, 1]);
   });
 
+  it('keeps the Bench Boost bench rule only for snapshots that have it', () => {
+    const parse = (rules: Record<string, unknown>) =>
+      parseMonthDoc('2026-12', {
+        leagueId: 1,
+        participants: [],
+        status: 'finalized',
+        snapshot: { finalizedAt: 'x', gameweeks: [], scores: {}, rules },
+      })?.snapshot?.rules;
+    const base = { entryFee: 200, monthPoolShare: 0.4, prizeSplit: [3, 1] };
+    expect(parse({ ...base, zeroBenchOnBenchBoost: true })?.zeroBenchOnBenchBoost).toBe(true);
+    // Finalized before the rule: FPL's bench points stay as they were.
+    expect(parse(base)).not.toHaveProperty('zeroBenchOnBenchBoost');
+    expect(parse({ ...base, zeroBenchOnBenchBoost: 'yes' })).not.toHaveProperty(
+      'zeroBenchOnBenchBoost',
+    );
+  });
+
   it('treats a "finalized" doc without a snapshot as open', () => {
     expect(parseMonthDoc('2026-11', { status: 'finalized', participants: [] })?.status).toBe(
       'open',

@@ -192,3 +192,89 @@ describe('penalty-free allowance', () => {
     expect(quy?.gameweeks[10]).toMatchObject({ net: 44, transferCost: 16, waivedCost: 0 });
   });
 });
+
+describe('Bench Boost and the bench tie-breaker', () => {
+  const input = (zeroBenchOnBenchBoost: boolean) => ({
+    gameweeks: [gw(10, 'finished')],
+    participants: participants.slice(0, 2),
+    scores: {
+      // Same points, both played a chip. Quy's Bench Boost bench scored 15 (FPL may report it).
+      1: [score(10, 70, { chip: 'bboost', benchPoints: 15 })],
+      2: [score(10, 70, { chip: '3xc', benchPoints: 3 })],
+    },
+    rules: { ...LEAGUE_RULES, zeroBenchOnBenchBoost },
+  });
+
+  it('counts 0 bench points for a Bench Boost GW', () => {
+    const standings = computeMonthStandings(input(true));
+    const quy = standings.rows.find((r) => r.participant.entryId === 1);
+    const hieu = standings.rows.find((r) => r.participant.entryId === 2);
+    expect(quy?.gameweeks[10]).toMatchObject({ benchPoints: 0, position: 2 });
+    expect(hieu?.gameweeks[10]).toMatchObject({ benchPoints: 3, position: 1 });
+    expect(quy?.month).toMatchObject({ benchPoints: 0, position: 2 });
+    expect(hieu?.month).toMatchObject({ benchPoints: 3, position: 1 });
+  });
+
+  it('keeps FPL bench points for months finalized before the rule', () => {
+    const standings = computeMonthStandings(input(false));
+    const quy = standings.rows.find((r) => r.participant.entryId === 1);
+    expect(quy?.gameweeks[10]).toMatchObject({ benchPoints: 15, position: 1 });
+    expect(quy?.month).toMatchObject({ benchPoints: 15, position: 1 });
+  });
+
+  it('is on in the current league rules', () => {
+    expect(LEAGUE_RULES.zeroBenchOnBenchBoost).toBe(true);
+  });
+});
+
+describe('month position after each gameweek', () => {
+  const standings = computeMonthStandings({
+    gameweeks: [gw(10, 'finished'), gw(11, 'finished'), gw(12, 'live'), gw(13, 'upcoming')],
+    participants,
+    scores: {
+      1: [score(10, 71), score(11, 40), score(12, 30)],
+      2: [score(10, 61), score(11, 60), score(12, 50)],
+      3: [score(10, 59), score(11, 62), score(12, 20)],
+      4: [score(10, 44, { transferCost: 4 }), score(11, 80), score(12, 30)],
+    },
+    rules: LEAGUE_RULES,
+  });
+  const byName = Object.fromEntries(standings.rows.map((r) => [r.participant.playerName, r]));
+
+  it('ranks the running net totals after every started GW', () => {
+    // After GW10: Quy 71, Hieu 61, An 59, Huy 40.
+    // After GW11: Huy 120, An 121, Hieu 121 (tied on points, chips and bench), Quy 111.
+    // After GW12: Hieu 171, Huy 150, Quy 141, An 141.
+    expect(byName['Hieu Bui']?.positions).toEqual([
+      { gameweek: 10, position: 2, tieSize: 1 },
+      { gameweek: 11, position: 1, tieSize: 2 },
+      { gameweek: 12, position: 1, tieSize: 1 },
+    ]);
+    expect(byName['Quy Nguyen']?.positions.map((p) => p.position)).toEqual([1, 4, 3]);
+    expect(byName['Huy Pham']?.positions.map((p) => p.position)).toEqual([4, 3, 2]);
+    expect(byName['An Trần']?.positions.map((p) => p.position)).toEqual([3, 1, 3]);
+  });
+
+  it('ends on the month position', () => {
+    for (const row of standings.rows) {
+      expect(row.positions[row.positions.length - 1]?.position).toBe(row.month.position);
+    }
+  });
+
+  it('shows the move since the previous GW (+ = up)', () => {
+    expect(byName['Huy Pham']?.month.positionChange).toBe(1);
+    expect(byName['An Trần']?.month.positionChange).toBe(-2);
+    expect(byName['Hieu Bui']?.month.positionChange).toBe(0);
+  });
+
+  it('has no move with only one GW started', () => {
+    const one = computeMonthStandings({
+      gameweeks: [gw(10, 'live'), gw(11, 'upcoming')],
+      participants: participants.slice(0, 2),
+      scores: { 1: [score(10, 10)], 2: [score(10, 20)] },
+      rules: LEAGUE_RULES,
+    });
+    expect(one.rows.every((r) => r.month.positionChange === null)).toBe(true);
+    expect(one.rows.every((r) => r.positions.length === 1)).toBe(true);
+  });
+});

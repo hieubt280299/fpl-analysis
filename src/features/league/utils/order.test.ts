@@ -9,6 +9,7 @@ function cell(position: number | null): GameweekCell {
     net: position === null ? null : 50,
     transferCost: 0,
     waivedCost: 0,
+    benchPoints: 0,
     position,
     tieSize: 1,
     prize: 0,
@@ -33,7 +34,9 @@ function row(
       position: monthPosition,
       tieSize: 1,
       prize: 0,
+      positionChange: null,
     },
+    positions: [],
     totalPrize,
   };
 }

@@ -16,6 +16,7 @@ function lineup(entryId: number, picks: Array<[number, number]>): Lineup {
       active: multiplier > 0,
       multiplier,
       isCaptain: multiplier >= 2,
+      isViceCaptain: false,
       subbedIn: false,
       subbedOut: false,
     })),

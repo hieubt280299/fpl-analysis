@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { formatMonthLabel, gameweekProgress, gameweekResultState } from '@/domain/league';
 import { ResultStateBadge } from '@/features/league';
 import {
@@ -14,11 +14,14 @@ import { useGameweekView, type GameweekView } from '../hooks/useGameweekView';
 import { ImportanceSection } from '../components/ImportanceSection';
 import { MatchesCard } from '../components/MatchesCard';
 import { OwnershipMatrix } from '../components/OwnershipMatrix';
+import { TeamSheet } from '../components/TeamSheet';
 
 /** Route `/gameweek` — live view of FPL's current gameweek for the mini-league. */
 export function GameweekPage() {
   const view = useGameweekView();
   const { gameweek } = view;
+  // The manager whose whole team is open in the sheet.
+  const [teamEntryId, setTeamEntryId] = useState<number | null>(null);
 
   const header = (
     <PageHeader
@@ -103,13 +106,16 @@ export function GameweekPage() {
         </div>
 
         <LineupsGate view={view}>
-          <ImportanceSection view={view} />
+          <ImportanceSection view={view} onOpenTeam={setTeamEntryId} />
         </LineupsGate>
         <MatchesCard view={view} />
         <LineupsGate view={view} quiet>
-          <OwnershipMatrix view={view} />
+          <OwnershipMatrix view={view} onOpenTeam={setTeamEntryId} />
         </LineupsGate>
       </div>
+      {teamEntryId !== null && (
+        <TeamSheet entryId={teamEntryId} view={view} onClose={() => setTeamEntryId(null)} />
+      )}
     </>
   );
 }

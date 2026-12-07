@@ -1,6 +1,12 @@
 /** FPL position (`element_type`): 1 = GKP, 2 = DEF, 3 = MID, 4 = FWD. */
 export type PlayerPosition = 1 | 2 | 3 | 4;
 
+/**
+ * Whether a player can play next GW (FPL `status`): `a` → available, `d` → doubtful, and
+ * injured / suspended / left the club / not eligible (`i`, `s`, `u`, `n`) → unavailable.
+ */
+export type PlayerAvailability = 'available' | 'doubtful' | 'unavailable';
+
 /** A Premier League player (FPL "element"). */
 export interface Player {
   id: number;
@@ -8,6 +14,13 @@ export interface Player {
   webName: string;
   teamId: number;
   position: PlayerPosition;
+  /** FPL form: average points per match over the last 30 days (e.g. 6.5). */
+  form: number;
+  /** Price in £0.1m (FPL `now_cost`, 131 = £13.1m). */
+  price: number;
+  availability: PlayerAvailability;
+  /** FPL's chance of playing next round in %, null when FPL has no flag. */
+  chanceOfPlaying: number | null;
 }
 
 /** A player's live numbers for one gameweek (`event/{gw}/live/`). */
@@ -103,6 +116,8 @@ export interface LineupPick {
   multiplier: number;
   /** Wears the armband (the vice-captain when the captain did not play). */
   isCaptain: boolean;
+  /** Picked as vice-captain (whether or not he took over the armband). */
+  isViceCaptain: boolean;
   subbedIn: boolean;
   subbedOut: boolean;
 }

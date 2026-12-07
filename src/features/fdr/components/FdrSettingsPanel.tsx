@@ -151,7 +151,7 @@ export function FdrSettingsPanel({
           <p
             className={cn(
               'mt-1 text-xs',
-              gwWeightsError ? 'font-medium text-red-600' : 'text-emerald-700',
+              gwWeightsError ? 'font-medium text-red-700' : 'text-emerald-700',
             )}
             aria-live="polite"
           >

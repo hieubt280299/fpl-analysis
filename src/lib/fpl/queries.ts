@@ -39,8 +39,11 @@ export interface SeasonData {
   players: Player[];
 }
 
-/** Gameweeks (with deadlines/status) and teams. The 1.8 MB raw payload is mapped and dropped. */
-export function useSeasonData() {
+/**
+ * Gameweeks (with deadlines/status), teams and players. The proxy already trims FPL's 1.8 MB
+ * payload to the fields read here (~100 KB); it is mapped and the raw response dropped.
+ */
+export function useSeasonData(refetchInterval: RefetchInterval = false) {
   return useQuery({
     queryKey: fplKeys.bootstrap(),
     queryFn: async ({ signal }): Promise<SeasonData> => {
@@ -52,6 +55,7 @@ export function useSeasonData() {
       };
     },
     staleTime: 5 * MINUTE,
+    refetchInterval,
   });
 }
 

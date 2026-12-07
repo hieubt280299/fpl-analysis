@@ -3,9 +3,11 @@ import { NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { cn } from '@/components/ui';
 import { useAuth, UserMenu } from '@/features/auth';
 import { isFirebaseConfigured } from '@/lib/firebase/client';
+import { DeadlineBar } from './DeadlineBar';
 import { FplUpdatingBanner } from './FplUpdatingBanner';
 import { InstallAppButton } from './InstallAppButton';
 import { PwaAutoUpdate } from './PwaAutoUpdate';
+import { ThemeToggle } from './ThemeToggle';
 
 interface NavItem {
   to: string;
@@ -84,7 +86,7 @@ function topNavClass({ isActive }: { isActive: boolean }) {
 function tabClass({ isActive }: { isActive: boolean }) {
   return cn(
     'flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
-    isActive ? 'text-brand-700' : 'text-slate-500 hover:text-slate-800',
+    isActive ? 'text-accent' : 'text-slate-500 hover:text-slate-800',
   );
 }
 
@@ -110,10 +112,13 @@ export function AppLayout() {
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:ml-0">
             <InstallAppButton />
+            <ThemeToggle />
             <UserMenu />
           </div>
         </div>
       </header>
+
+      <DeadlineBar />
 
       {notice && (
         <div className="border-b border-red-200 bg-red-50" role="alert">
@@ -145,7 +150,7 @@ export function AppLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
+      <footer className="border-t border-slate-200 bg-surface">
         <p className="safe-x mx-auto max-w-6xl py-4 text-xs text-slate-500">
           Data from the official Fantasy Premier League API. Not affiliated with the Premier League.
         </p>
@@ -153,7 +158,7 @@ export function AppLayout() {
 
       {/* Mobile tab bar (thumb-friendly, like an app). */}
       <nav
-        className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur sm:hidden"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-surface/95 backdrop-blur sm:hidden"
         aria-label="Main"
       >
         <div

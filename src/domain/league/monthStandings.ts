@@ -1,6 +1,8 @@
 import { sum } from '../shared/math';
-import { buildPrizeStructure, type PrizeStructure } from './prizes';
+import { positionChange, positionsAfterEachGameweek } from './positionHistory';
+import { buildPrizeStructure } from './prizes';
 import { rankWithPrizes, type RankingScore } from './ranking';
+import type { GameweekCell, MonthStandings, ParticipantMonthRow } from './standingsTypes';
 import type { Gameweek, GameweekScore, Participant, PrizeRules, ResultState } from './types';
 
 export interface MonthStandingsInput {
@@ -15,68 +17,6 @@ export interface MonthStandingsInput {
    * gameweek only. Missing entries get 0.
    */
   penaltyFree?: Readonly<Record<number, number>>;
-}
-
-export interface GameweekCell {
-  /** Null when the gameweek has not started, or the manager has no score for it. */
-  score: GameweekScore | null;
-  /**
-   * Gross FPL points (before transfer hits) — the GW ranking uses these, so a manager who took
-   * hits still has a fair shot at the GW prize. Null when the gameweek has not started.
-   */
-  points: number | null;
-  /** Points after (adjusted) transfer hits — what counts towards the month total. */
-  net: number | null;
-  /** Transfer hit actually deducted, after any penalty-free allowance. */
-  transferCost: number;
-  /** Part of FPL's transfer hit waived by the penalty-free allowance. */
-  waivedCost: number;
-  position: number | null;
-  tieSize: number;
-  prize: number;
-}
-
-/** Month totals. `points` is the NET total (after hits) — the month ranking uses it. */
-export interface MonthTotals extends RankingScore {
-  /** Transfer hits deducted this month (after allowances). */
-  transferCost: number;
-  /** Transfer hits waived this month by the penalty-free allowance. */
-  waivedCost: number;
-  position: number | null;
-  tieSize: number;
-  prize: number;
-}
-
-export interface ParticipantMonthRow {
-  participant: Participant;
-  /** Keyed by gameweek id. */
-  gameweeks: Record<number, GameweekCell>;
-  month: MonthTotals;
-  /** Gameweek prizes + month prize. */
-  totalPrize: number;
-}
-
-export interface GameweekColumn {
-  gameweek: Gameweek;
-  state: ResultState;
-}
-
-export interface MonthStandings {
-  prizes: PrizeStructure;
-  columns: GameweekColumn[];
-  /** State of the month's points and ranking (provisional from the first GW's deadline). */
-  monthState: ResultState;
-  /**
-   * State of the month prize: pending until the month's LAST gameweek has started (no month prize
-   * is shown during earlier GWs), then the same as `monthState`.
-   */
-  monthPrizeState: ResultState;
-  /** The gameweek the penalty-free allowance applies to (the month's first), if any. */
-  penaltyFreeGameweek: number | null;
-  /** Sorted by month position (then name). */
-  rows: ParticipantMonthRow[];
-  /** Sum of all prizes awarded so far (pending gameweeks award nothing). */
-  totalAwarded: number;
 }
 
 /**
@@ -108,6 +48,7 @@ const PENDING_CELL: Omit<GameweekCell, 'score'> = {
   net: null,
   transferCost: 0,
   waivedCost: 0,
+  benchPoints: 0,
   position: null,
   tieSize: 1,
   prize: 0,
@@ -126,6 +67,8 @@ export function computeMonthStandings(input: MonthStandingsInput): MonthStanding
   const monthPrizeState = !lastColumn || lastColumn.state === 'pending' ? 'pending' : monthState;
   const penaltyFreeGameweek = gameweeks[0]?.id ?? null;
   const byName = (a: Participant, b: Participant) => a.playerName.localeCompare(b.playerName);
+  const tieBreakBench = (score: GameweekScore) =>
+    input.rules.zeroBenchOnBenchBoost && score.chip === 'bboost' ? 0 : score.benchPoints;
 
   const rows: ParticipantMonthRow[] = input.participants.map((participant) => {
     const scoreByGw = new Map(
@@ -152,6 +95,7 @@ export function computeMonthStandings(input: MonthStandingsInput): MonthStanding
         net: score.points - transferCost,
         transferCost,
         waivedCost: score.transferCost - transferCost,
+        benchPoints: tieBreakBench(score),
         position: null,
         tieSize: 1,
         prize: 0,
@@ -166,13 +110,15 @@ export function computeMonthStandings(input: MonthStandingsInput): MonthStanding
       month: {
         points: sum(started.map(({ cell }) => cell.net ?? 0)),
         chipsUsed: started.filter(({ score }) => score.chip !== null).length,
-        benchPoints: sum(started.map(({ score }) => score.benchPoints)),
+        benchPoints: sum(started.map(({ cell }) => cell.benchPoints)),
         transferCost: sum(started.map(({ cell }) => cell.transferCost)),
         waivedCost: sum(started.map(({ cell }) => cell.waivedCost)),
         position: null,
         tieSize: 1,
         prize: 0,
+        positionChange: null,
       },
+      positions: [],
       totalPrize: 0,
     };
   });
@@ -187,7 +133,7 @@ export function computeMonthStandings(input: MonthStandingsInput): MonthStanding
         return {
           points: cell?.points ?? 0,
           chipsUsed: cell?.score?.chip ? 1 : 0,
-          benchPoints: cell?.score?.benchPoints ?? 0,
+          benchPoints: cell?.benchPoints ?? 0,
         };
       },
       prizes.gameweekPrizes,
@@ -216,6 +162,21 @@ export function computeMonthStandings(input: MonthStandingsInput): MonthStanding
       });
     }
     sortedRows = ranked.map((r) => r.item);
+
+    // Position after each started GW (for the rank arrows and the month chart).
+    const startedIds = columns.filter((c) => c.state !== 'pending').map((c) => c.gameweek.id);
+    const history = positionsAfterEachGameweek(rows, startedIds, (row, id) => {
+      const cell = row.gameweeks[id];
+      return {
+        points: cell?.net ?? 0,
+        chipsUsed: cell?.score?.chip ? 1 : 0,
+        benchPoints: cell?.benchPoints ?? 0,
+      };
+    });
+    for (const row of rows) {
+      row.positions = history.get(row) ?? [];
+      row.month.positionChange = positionChange(row.positions);
+    }
   }
 
   for (const row of sortedRows) {

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { MonthKey, Participant } from '@/domain/league';
 import { splitQueryError, useLeagueMembers } from '@/lib/fpl/queries';
-import { useMonthOptions } from './useMonthView';
+import { useMonthOptions } from './useMonthOptions';
 import { useMonthDoc } from './useMonths';
 
 export interface GameweekParticipants {

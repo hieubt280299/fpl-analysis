@@ -39,6 +39,14 @@ export interface FplElement {
   web_name: string;
   team: number;
   element_type: number;
+  /** Average points per match over the last 30 days, as a string ("6.5"). */
+  form?: string;
+  /** Price in £0.1m. */
+  now_cost?: number;
+  /** `a` available, `d` doubtful, `i` injured, `s` suspended, `u` unavailable, `n` not eligible. */
+  status?: string;
+  /** % chance of playing next round; null when FPL has no flag. */
+  chance_of_playing_next_round?: number | null;
 }
 
 /** GET /bootstrap-static/ */

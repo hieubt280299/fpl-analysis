@@ -51,7 +51,14 @@ function Cell({ cell }: { cell: MatrixCell | undefined }) {
  * Players counting for at least one manager (rows) × managers (columns). A cell shows the points
  * the player scores for that manager. Ordered by live points, 20 rows per page.
  */
-export function OwnershipMatrix({ view }: { view: GameweekView }) {
+export function OwnershipMatrix({
+  view,
+  onOpenTeam,
+}: {
+  view: GameweekView;
+  /** Opens a manager's whole team (team sheet). */
+  onOpenTeam: (entryId: number) => void;
+}) {
   const [page, setPage] = useState(1);
   const { matrix, lineups, lookups, teamPoints } = view;
   const byEntry = new Map(view.people.participants.map((p) => [p.entryId, p] as const));
@@ -75,6 +82,7 @@ export function OwnershipMatrix({ view }: { view: GameweekView }) {
           </li>
           <li>Each cell: the points that player gives that team. C = captain ×2, TC = ×3.</li>
           <li>“bench” = owned but not counting. Empty = not owned.</li>
+          <li>Tap a team’s name to see the whole team.</li>
           <li>Match: Done, In play (minute), or the match still to come (H = home, A = away).</li>
           <li>
             Player names show their club colours: shirt and shorts, or a striped bar for a striped
@@ -111,19 +119,31 @@ export function OwnershipMatrix({ view }: { view: GameweekView }) {
                   <th className="num">Pts</th>
                   {columns.map((p) => (
                     <th key={p.entryId} className="num" title={`${p.playerName} · ${p.entryName}`}>
-                      <span className="block truncate">{p.playerName}</span>
+                      <button
+                        type="button"
+                        className="block w-full truncate text-right uppercase hover:underline"
+                        onClick={() => onOpenTeam(p.entryId)}
+                        aria-label={`Show the team of ${p.playerName}`}
+                      >
+                        {p.playerName}
+                      </button>
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => {
+                  const colors = teamColors(row.playerId, lookups);
                   return (
                     <tr key={row.playerId}>
-                      {/* Pinned so names stay visible while swiping across managers on a phone. */}
+                      {/* Pinned so names stay visible while swiping across managers on a phone.
+                          Club tint (theme-aware `team-tint`) or the row's own background. */}
                       <td
-                        className="sticky left-0 z-10 truncate bg-inherit pl-5"
-                        style={teamCellStyle(teamColors(row.playerId, lookups))}
+                        className={cn(
+                          'sticky left-0 z-10 truncate pl-5',
+                          colors ? 'team-tint' : 'bg-inherit',
+                        )}
+                        style={teamCellStyle(colors)}
                       >
                         <PlayerName
                           playerId={row.playerId}

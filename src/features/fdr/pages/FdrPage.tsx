@@ -30,6 +30,8 @@ export function FdrPage() {
   const fdr = useFdrTable(customFormula);
   const [editing, setEditing] = useState(false);
   const [myFormulaOpen, setMyFormulaOpen] = useState(false);
+  // "Show more info": the top players by form under each team (off by default, not saved).
+  const [showMoreInfo, setShowMoreInfo] = useState(false);
   // Remounts the panel after a reset so its inputs show the defaults again.
   const [myFormulaKey, setMyFormulaKey] = useState(0);
   const resetMyFormula = () => {
@@ -57,6 +59,11 @@ export function FdrPage() {
               1 decimal
             </p>
             <p>Double GW: 1 ÷ (1/FDR1 + 1/FDR2). Blank GW: {FDR_BLANK_GAMEWEEK_VALUE}.</p>
+            <p>
+              Show more info: each team’s top 3 players by FPL form (average points per match over
+              the last 30 days), with position and price. Injured or suspended players are left out;
+              a % shows FPL’s chance of playing for doubtful ones.
+            </p>
           </div>
         }
         actions={
@@ -138,9 +145,20 @@ export function FdrPage() {
             </Alert>
           )}
 
-          <p className="text-sm font-medium text-slate-700">
-            {first === last ? `GW${first}` : `GW${first}–${last}`}
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-medium text-slate-700">
+              {first === last ? `GW${first}` : `GW${first}–${last}`}
+            </p>
+            <button
+              type="button"
+              className="min-h-8 text-xs text-slate-500 hover:text-slate-800 hover:underline"
+              aria-pressed={showMoreInfo}
+              title="Each team's top 3 players by FPL form: transfer ideas for these GWs"
+              onClick={() => setShowMoreInfo((v) => !v)}
+            >
+              {showMoreInfo ? 'Hide' : 'Show'} more info
+            </button>
+          </div>
 
           <StaleDataNotice
             error={fdr.refreshError}
@@ -156,6 +174,8 @@ export function FdrPage() {
             leagueTable={fdr.leagueTable}
             lastSeasonLabel={fdr.settings.lastSeasonLabel}
             positionSource={fdr.positionSource}
+            showMoreInfo={showMoreInfo}
+            formPlayers={fdr.formPlayers}
           />
 
           <div className="flex flex-wrap items-start justify-between gap-3">

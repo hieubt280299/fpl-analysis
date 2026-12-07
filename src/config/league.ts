@@ -12,6 +12,11 @@ export const LEAGUE_RULES = {
   monthPoolShare: 0.4,
   /** Prize ratio by finishing position: winner : runner-up = 3 : 1. Applies to GW and month prizes. */
   prizeSplit: [3, 1],
+  /**
+   * A gameweek played with Bench Boost counts 0 bench points in the tie-breaker (L8): the bench
+   * scored for the team that week. Months finalized before this rule keep FPL's bench points.
+   */
+  zeroBenchOnBenchBoost: true,
 } as const;
 
 export const CURRENCY_LABEL = 'gold';
@@ -40,6 +45,12 @@ export const COMMON_TIME_ZONES = [
 
 /** While a match of the month is being played, points refresh this often (Points & Prizes). */
 export const LIVE_REFRESH_INTERVAL_MS = 90_000;
+
+/**
+ * While a gameweek of the month is live but no match is being played (between matches, waiting
+ * for bonus), the month page refreshes this often.
+ */
+export const BETWEEN_MATCHES_REFRESH_INTERVAL_MS = 10 * 60_000;
 
 /**
  * A match counts as live from kickoff until FPL marks it finished — but never longer than this

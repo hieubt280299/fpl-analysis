@@ -108,6 +108,7 @@ export function buildLineup(entry: EntryPicks, ctx: LineupContext): Lineup {
       active: isActive,
       multiplier: !isActive ? 0 : isCaptain ? captainMultiplier : 1,
       isCaptain,
+      isViceCaptain: p.isViceCaptain,
       subbedIn: isActive && p.slot > STARTING_SLOTS && !benchBoost,
       subbedOut: !isActive && p.slot <= STARTING_SLOTS,
     };

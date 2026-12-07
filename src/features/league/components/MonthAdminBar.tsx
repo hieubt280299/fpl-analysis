@@ -51,8 +51,8 @@ export function MonthAdminBar({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-brand-200 bg-brand-50 px-3 py-2">
-        <span className="mr-auto text-xs font-semibold uppercase tracking-wide text-brand-800">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-accent/30 bg-accent/10 px-3 py-2">
+        <span className="mr-auto text-xs font-semibold uppercase tracking-wide text-accent">
           Admin
         </span>
         {isFinalized ? (

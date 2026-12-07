@@ -20,7 +20,19 @@ describe('formatSignedPoints', () => {
 
 describe('playerLabel', () => {
   const lookups: Lookups = {
-    player: (id) => (id === 1 ? { id: 1, webName: 'Salah', teamId: 12, position: 3 } : undefined),
+    player: (id) =>
+      id === 1
+        ? {
+            id: 1,
+            webName: 'Salah',
+            teamId: 12,
+            position: 3,
+            form: 8.5,
+            price: 145,
+            availability: 'available',
+            chanceOfPlaying: null,
+          }
+        : undefined,
     teamFixtures: () => [],
     team: (id) =>
       id === 12 ? { id: 12, code: 14, name: 'Liverpool', shortName: 'LIV' } : undefined,

@@ -24,6 +24,7 @@ export function PrizeBreakdown({
   return (
     <Card
       title="Prize pool"
+      collapsible={{ id: 'league-prize-pool' }}
       info="40% for the month, 60% split equally between the GWs. Each prize: winner 3, runner-up 1."
       flush
     >

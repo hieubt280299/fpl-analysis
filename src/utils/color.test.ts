@@ -2,15 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { TEAM_COLORS } from '@/config/teams';
 import {
   contrastRatio,
+  DARK_SURFACE,
+  DARK_TINT_MAX_LUMINANCE,
+  mix,
   mixWithWhite,
   relativeLuminance,
   ROW_TINT_MIN_LUMINANCE,
   rowTint,
+  rowTintDark,
 } from './color';
 
 /** Tailwind text colours used on tinted name cells. */
 const SLATE_900 = '#0f172a';
 const SLATE_600 = '#475569';
+/** The same text colours in dark mode (styles/index.css `.dark`). */
+const DARK_TEXT = '#f1f5f9';
+const DARK_MUTED_TEXT = '#aab6c6';
 
 describe('relativeLuminance / contrastRatio', () => {
   it('matches the WCAG reference values', () => {
@@ -56,6 +63,25 @@ describe('rowTint', () => {
       expect(relativeLuminance(tint)).toBeGreaterThanOrEqual(ROW_TINT_MIN_LUMINANCE);
       expect(contrastRatio(SLATE_900, tint)).toBeGreaterThanOrEqual(7); // AAA body text
       expect(contrastRatio(SLATE_600, tint)).toBeGreaterThanOrEqual(4.5); // AA muted text
+    },
+  );
+});
+
+describe('rowTintDark', () => {
+  it('mixes the team colour into the dark surface', () => {
+    expect(mix('#DA291C', DARK_SURFACE, 0)).toBe(DARK_SURFACE);
+    expect(mix('#DA291C', DARK_SURFACE, 1)).toBe('#da291c');
+    expect(rowTintDark('#DA291C')).not.toBe(DARK_SURFACE);
+  });
+
+  it.each(Object.entries(TEAM_COLORS))(
+    'team %s: dark tinted name cells stay readable',
+    (_code, colors) => {
+      const tint = rowTintDark(colors.primary);
+      expect(tint).not.toBe(DARK_SURFACE);
+      expect(relativeLuminance(tint)).toBeLessThanOrEqual(DARK_TINT_MAX_LUMINANCE);
+      expect(contrastRatio(DARK_TEXT, tint)).toBeGreaterThanOrEqual(7);
+      expect(contrastRatio(DARK_MUTED_TEXT, tint)).toBeGreaterThanOrEqual(4.5);
     },
   );
 });

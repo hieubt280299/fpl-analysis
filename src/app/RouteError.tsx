@@ -7,7 +7,7 @@ function ErrorPage({ title, message }: { title: string; message: string }) {
       <EmptyState
         title={title}
         action={
-          <Link to="/" className="text-sm font-medium text-brand-700 hover:underline">
+          <Link to="/" className="text-sm font-medium text-accent hover:underline">
             Back to home
           </Link>
         }

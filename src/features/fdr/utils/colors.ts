@@ -6,10 +6,10 @@ export function fdrCellClass(value: number, isBlank: boolean): string {
   if (isBlank) return 'bg-fdr-blank text-white';
   const rounded = Math.round(value);
   if (rounded <= 1) return 'bg-fdr-1 text-white';
-  if (rounded === 2) return 'bg-fdr-2 text-slate-900';
-  if (rounded === 3) return 'bg-fdr-3 text-slate-900';
-  if (rounded === 4) return 'bg-fdr-4 text-slate-900';
-  return 'bg-fdr-5 text-slate-900';
+  if (rounded === 2) return 'bg-fdr-2 text-ink';
+  if (rounded === 3) return 'bg-fdr-3 text-ink';
+  if (rounded === 4) return 'bg-fdr-4 text-ink';
+  return 'bg-fdr-5 text-ink';
 }
 
 type Rgb = [number, number, number];

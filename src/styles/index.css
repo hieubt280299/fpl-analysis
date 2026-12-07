@@ -2,17 +2,126 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Theme colours as RGB channels (Tailwind reads them through tailwind.config.js). Light values
+ * are Tailwind's own palette; `.dark` (set on <html> by app/theme.ts) flips the greys and the
+ * light/dark ends of the status colours so every "light tint + dark text" pair becomes "dark tint
+ * + light text". Chart series colours are the dataviz reference palette, validated per surface.
+ */
 @layer base {
+  :root {
+    --surface: 255 255 255;
+    --page: 248 250 252;
+    --accent: 42 96 69;
+    --slate-50: 248 250 252;
+    --slate-100: 241 245 249;
+    --slate-200: 226 232 240;
+    --slate-300: 203 213 225;
+    --slate-400: 148 163 184;
+    --slate-500: 100 116 139;
+    --slate-600: 71 85 105;
+    --slate-700: 51 65 85;
+    --slate-800: 30 41 59;
+    --slate-900: 15 23 42;
+    --emerald-50: 236 253 245;
+    --emerald-100: 209 250 229;
+    --emerald-200: 167 243 208;
+    --emerald-300: 110 231 183;
+    --emerald-700: 4 120 87;
+    --emerald-800: 6 95 70;
+    --emerald-900: 6 78 59;
+    --amber-50: 255 251 235;
+    --amber-100: 254 243 199;
+    --amber-200: 253 230 138;
+    --amber-300: 252 211 77;
+    --amber-700: 180 83 9;
+    --amber-800: 146 64 14;
+    --amber-900: 120 53 15;
+    --red-50: 254 242 242;
+    --red-100: 254 226 226;
+    --red-200: 254 202 202;
+    --red-300: 252 165 165;
+    --red-700: 185 28 28;
+    --red-800: 153 27 27;
+    --red-900: 127 29 29;
+    --sky-50: 240 249 255;
+    --sky-100: 224 242 254;
+    --sky-200: 186 230 253;
+    --sky-300: 125 211 252;
+    --sky-700: 3 105 161;
+    --sky-800: 7 89 133;
+    --sky-900: 12 74 110;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --series-5: #ee7fac;
+    --series-6: #008a17;
+    --series-7: #6a4ce2;
+    --series-8: #ec4647;
+  }
+  .dark {
+    color-scheme: dark;
+    --surface: 15 23 42;
+    --page: 7 11 22;
+    --accent: 143 209 169;
+    --slate-50: 22 32 51;
+    --slate-100: 30 41 59;
+    --slate-200: 42 55 77;
+    --slate-300: 59 74 99;
+    --slate-400: 125 139 161;
+    --slate-500: 148 163 184;
+    --slate-600: 170 182 198;
+    --slate-700: 203 213 225;
+    --slate-800: 226 232 240;
+    --slate-900: 241 245 249;
+    --emerald-50: 6 42 32;
+    --emerald-100: 14 72 54;
+    --emerald-200: 21 84 63;
+    --emerald-300: 30 115 86;
+    --emerald-700: 110 231 183;
+    --emerald-800: 167 243 208;
+    --emerald-900: 209 250 229;
+    --amber-50: 42 29 5;
+    --amber-100: 59 41 6;
+    --amber-200: 94 67 16;
+    --amber-300: 161 107 15;
+    --amber-700: 252 211 77;
+    --amber-800: 253 230 138;
+    --amber-900: 254 243 199;
+    --red-50: 44 16 20;
+    --red-100: 64 21 25;
+    --red-200: 107 32 39;
+    --red-300: 155 44 53;
+    --red-700: 252 165 165;
+    --red-800: 254 202 202;
+    --red-900: 254 226 226;
+    --sky-50: 10 33 51;
+    --sky-100: 14 46 71;
+    --sky-200: 21 80 117;
+    --sky-300: 31 111 163;
+    --sky-700: 125 211 252;
+    --sky-800: 186 230 253;
+    --sky-900: 224 242 254;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+  }
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-page text-slate-900 antialiased;
     font-feature-settings: 'tnum' 1;
   }
   :focus-visible {
-    @apply outline-none ring-2 ring-brand-500 ring-offset-2;
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-surface;
   }
 }
 
@@ -44,13 +153,13 @@
     @apply whitespace-nowrap px-2 py-2 sm:px-3;
   }
   .data-table :where(tbody tr) {
-    @apply bg-white;
+    @apply bg-surface;
   }
   .data-table :where(tbody tr:nth-child(even)) {
     @apply bg-slate-50;
   }
   .data-table :where(tfoot td) {
-    @apply whitespace-nowrap bg-white px-2 py-2 font-semibold sm:px-3;
+    @apply whitespace-nowrap bg-surface px-2 py-2 font-semibold sm:px-3;
   }
   .data-table :where(tfoot tr:first-child td) {
     @apply border-t-2 border-slate-300;
@@ -63,10 +172,20 @@
   }
   /* 16px text on phones: smaller inputs make iOS Safari zoom in when focused. */
   .input {
-    @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-slate-100 sm:text-sm;
+    @apply block w-full rounded-md border border-slate-300 bg-surface px-3 py-2 text-base shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-slate-100 sm:text-sm;
   }
   .label {
     @apply mb-1 block text-sm font-medium text-slate-700;
+  }
+  /*
+   * Club-coloured name cell (ownership matrix): `teamCellStyle` sets both tints, the theme picks
+   * one. Each is checked for text contrast in utils/color.test.ts.
+   */
+  .team-tint {
+    background-color: var(--team-tint);
+  }
+  .dark .team-tint {
+    background-color: var(--team-tint-dark);
   }
 
   /*

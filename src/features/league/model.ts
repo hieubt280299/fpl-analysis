@@ -137,6 +137,8 @@ function parseSnapshot(value: unknown): MonthSnapshot | null {
       prizeSplit: Array.isArray(rules.prizeSplit)
         ? rules.prizeSplit.filter((n): n is number => typeof n === 'number')
         : [],
+      // Months finalized before the Bench Boost rule have no flag: they keep FPL's bench points.
+      ...(rules.zeroBenchOnBenchBoost === true ? { zeroBenchOnBenchBoost: true } : {}),
     },
   };
 }

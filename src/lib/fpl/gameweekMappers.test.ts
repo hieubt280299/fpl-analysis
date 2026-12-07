@@ -6,10 +6,47 @@ describe('mapPlayers', () => {
   it('keeps GKP–FWD and drops other element types', () => {
     expect(
       mapPlayers([
-        { id: 1, web_name: 'Raya', team: 1, element_type: 1 },
+        {
+          id: 1,
+          web_name: 'Raya',
+          team: 1,
+          element_type: 1,
+          form: '6.5',
+          now_cost: 60,
+          status: 'a',
+          chance_of_playing_next_round: null,
+        },
         { id: 700, web_name: 'Manager', team: 2, element_type: 5 },
       ]),
-    ).toEqual([{ id: 1, webName: 'Raya', teamId: 1, position: 1 }]);
+    ).toEqual([
+      {
+        id: 1,
+        webName: 'Raya',
+        teamId: 1,
+        position: 1,
+        form: 6.5,
+        price: 60,
+        availability: 'available',
+        chanceOfPlaying: null,
+      },
+    ]);
+  });
+
+  it('maps FPL status to availability and tolerates missing fields', () => {
+    const map = (status: string | undefined) =>
+      mapPlayers([
+        {
+          id: 2,
+          web_name: 'Saka',
+          team: 1,
+          element_type: 3,
+          status,
+          chance_of_playing_next_round: 75,
+        },
+      ])[0];
+    expect(map('d')).toMatchObject({ availability: 'doubtful', chanceOfPlaying: 75 });
+    for (const s of ['i', 's', 'u', 'n']) expect(map(s)?.availability).toBe('unavailable');
+    expect(map(undefined)).toMatchObject({ availability: 'available', form: 0, price: 0 });
   });
 });
 

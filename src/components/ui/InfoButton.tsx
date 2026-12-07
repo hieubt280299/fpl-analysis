@@ -20,7 +20,7 @@ export function useInfoToggle(info: ReactNode | undefined) {
         'inline-flex h-6 w-6 shrink-0 sm:h-5 sm:w-5 items-center justify-center rounded-full border text-[11px] font-semibold italic leading-none transition-colors',
         open
           ? 'border-brand-600 bg-brand-600 text-white'
-          : 'border-slate-300 text-slate-500 hover:border-brand-500 hover:text-brand-700',
+          : 'border-slate-300 text-slate-500 hover:border-brand-500 hover:text-accent',
       )}
     >
       i

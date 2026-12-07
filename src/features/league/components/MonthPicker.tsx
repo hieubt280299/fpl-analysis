@@ -1,6 +1,6 @@
 import { formatMonthLabel, type MonthKey } from '@/domain/league';
 import { Button } from '@/components/ui';
-import type { MonthOption } from '../hooks/useMonthView';
+import type { MonthOption } from '../hooks/useMonthOptions';
 
 export function MonthPicker({
   options,
@@ -16,7 +16,7 @@ export function MonthPicker({
   const next = index >= 0 && index < options.length - 1 ? options[index + 1] : undefined;
 
   return (
-    <div className="flex w-full items-center gap-2 sm:w-auto">
+    <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
       <Button
         variant="secondary"
         size="sm"

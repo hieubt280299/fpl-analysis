@@ -170,7 +170,7 @@ export function ParticipantsEditor({
                   <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-500"
+                      className="h-4 w-4 rounded border-slate-300 text-accent focus:ring-brand-500"
                       checked={isSelected}
                       onChange={() => toggle(row.entryId)}
                     />

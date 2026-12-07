@@ -3,13 +3,18 @@
 Three tools for a Fantasy Premier League group:
 
 - **Mini-league**: monthly prize pot for selected members of an FPL classic league, with per-GW and
-  monthly winners, tie-breakers, shared prizes for ties, penalty-free transfer points and frozen
-  month results.
-- **Current GW**: live view of the current gameweek: each team's live points with its 3 biggest
-  differentials and threats, live/upcoming matches with goals, assists, bonus and cards, and a
-  player × team ownership matrix.
+  monthly winners, tie-breakers, shared prizes for ties, penalty-free transfer points, rank arrows,
+  a month position chart and frozen month results. A **season page** adds up gold won and paid,
+  charts each player's season points against the FPL average and lists every month's winners
+  (Hall of fame).
+- **Current GW**: live view of the current gameweek: each team's live points, players left and its
+  3 biggest differentials and threats, each team's full lineup (tap a name), live/upcoming matches
+  with goals, assists, bonus and cards, and a player × team ownership matrix.
 - **Fixture difficulty**: teams ranked by a weighted 5-GW FDR score adjusted for last/this season's
-  league position, with sortable columns and admin-tunable weights.
+  league position, with sortable columns, admin-tunable weights and each team's players in form.
+
+Every page shows the next deadline with a countdown and an "Add to calendar" file, in a light or
+dark theme.
 
 Rules, architecture and coding constraints: see [AGENT_GUIDE.md](AGENT_GUIDE.md).
 

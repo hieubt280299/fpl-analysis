@@ -11,6 +11,8 @@
  * Adding an FPL endpoint = add it to FPL_ROUTES (and to src/lib/fpl/client.ts).
  */
 
+import { trimBootstrap } from './_bootstrap';
+
 const FPL_API_ORIGIN = 'https://fantasy.premierleague.com/api/';
 const UPSTREAM_TIMEOUT_MS = 15_000;
 
@@ -18,10 +20,13 @@ interface FplRoute {
   pattern: RegExp;
   /** Seconds Vercel's CDN may serve a cached successful response. */
   cdnTtl: number;
+  /** Rewrites a successful JSON body (e.g. drops unused fields); null = pass it through. */
+  transform?: (body: string) => string | null;
 }
 
 export const FPL_ROUTES: readonly FplRoute[] = [
-  { pattern: /^bootstrap-static\/$/, cdnTtl: 300 },
+  // Trimmed to the fields the app reads (~1.8 MB → a fraction): see _bootstrap.ts.
+  { pattern: /^bootstrap-static\/$/, cdnTtl: 300, transform: trimBootstrap },
   { pattern: /^event-status\/$/, cdnTtl: 60 },
   // Short TTL: `?event=n` carries live scores and match stats for the Current GW page.
   { pattern: /^fixtures\/$/, cdnTtl: 60 },
@@ -44,6 +49,7 @@ const ALLOWED_QUERY_PARAMS = new Set([
 export interface FplTarget {
   url: URL;
   cdnTtl: number;
+  transform?: (body: string) => string | null;
 }
 
 /** Maps an incoming request URL to the upstream FPL URL, or null if it is not allow-listed. */
@@ -59,7 +65,7 @@ export function resolveFplTarget(requestUrl: URL): FplTarget | null {
       url.searchParams.set(key, value);
     }
   }
-  return { url, cdnTtl: route.cdnTtl };
+  return { url, cdnTtl: route.cdnTtl, transform: route.transform };
 }
 
 function jsonResponse(status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -92,12 +98,20 @@ export async function handleFplRequest(
       },
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
-    const body = await upstream.arrayBuffer();
+    let body: ArrayBuffer | string = await upstream.arrayBuffer();
+    let contentType = upstream.headers.get('content-type') ?? 'application/json; charset=utf-8';
+    if (upstream.ok && target.transform) {
+      const transformed = target.transform(new TextDecoder().decode(body));
+      if (transformed !== null) {
+        body = transformed;
+        contentType = 'application/json; charset=utf-8';
+      }
+    }
     const ttl = target.cdnTtl;
     return new Response(request.method === 'HEAD' ? null : body, {
       status: upstream.status,
       headers: {
-        'Content-Type': upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
+        'Content-Type': contentType,
         'Cache-Control': upstream.ok
           ? `public, max-age=${Math.min(ttl, 60)}, s-maxage=${ttl}, stale-while-revalidate=${ttl}`
           : 'no-store',

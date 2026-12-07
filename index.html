@@ -18,6 +18,18 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="FPL Analysis" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Theme before the first paint (same key and rule as src/app/theme.ts): no light flash. -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('fpl-analysis:theme');
+          var dark =
+            saved === 'dark' ||
+            (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

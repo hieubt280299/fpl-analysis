@@ -63,3 +63,35 @@ export function rowTint(hex: string): string {
   }
   return tint;
 }
+
+/** Dark-mode card surface (Tailwind slate-900): dark tints are mixed into it. */
+export const DARK_SURFACE = '#0f172a';
+
+/** How much of the team colour goes into a dark-mode tint (the rest is the dark surface). */
+const DARK_TINT_SHARE = 0.3;
+
+/**
+ * Lightest a dark-mode tint may be (as luminance): keeps light body text (#f1f5f9) above 7:1 and
+ * light muted text (#aab6c6) above 4.5:1 even for white or yellow clubs.
+ */
+export const DARK_TINT_MAX_LUMINANCE = 0.06;
+
+/** `share` of `hex` mixed into `base`: 0 → base, 1 → the colour itself. */
+export function mix(hex: string, base: string, share: number): string {
+  const s = Math.min(1, Math.max(0, share));
+  const [ar, ag, ab] = parseHex(hex);
+  const [br, bg, bb] = parseHex(base);
+  const blend = (c: number, b: number) => b + (c - b) * s;
+  return toHex([blend(ar, br), blend(ag, bg), blend(ab, bb)]);
+}
+
+/** The dark-mode twin of `rowTint`: a dark tint of the team colour that light text reads on. */
+export function rowTintDark(hex: string): string {
+  let share = DARK_TINT_SHARE;
+  let tint = mix(hex, DARK_SURFACE, share);
+  while (share > 0 && relativeLuminance(tint) > DARK_TINT_MAX_LUMINANCE) {
+    share -= 0.01;
+    tint = mix(hex, DARK_SURFACE, share);
+  }
+  return tint;
+}

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { FdrCell, FdrRow, LeagueTableRow, PositionSource, Team } from '@/domain/fdr';
+import type { Player } from '@/domain/gameweek';
 import { Card, cn, SortHeader } from '@/components/ui';
+import { FormPlayers } from './FormPlayers';
 import { fdrCellClass, heatScale } from '../utils/colors';
 import {
   DEFAULT_FDR_SORT,
@@ -17,6 +19,9 @@ interface Props {
   leagueTable: readonly LeagueTableRow[];
   lastSeasonLabel: string;
   positionSource: PositionSource;
+  /** "Show more info": each team's players in form under its name. */
+  showMoreInfo: boolean;
+  formPlayers: ReadonlyMap<number, readonly Player[]>;
 }
 
 function signed(n: number): string {
@@ -70,6 +75,8 @@ export function FdrTable({
   leagueTable,
   lastSeasonLabel,
   positionSource,
+  showMoreInfo,
+  formPlayers,
 }: Props) {
   const [requestedSort, setSort] = useState<FdrSort>(DEFAULT_FDR_SORT);
   // A gameweek column that is no longer in the window falls back to the default order.
@@ -130,7 +137,10 @@ export function FdrTable({
               return (
                 <tr key={row.team.id}>
                   <td className="num text-slate-500">{row.rank}</td>
-                  <td className="sticky left-0 z-10 bg-inherit font-medium">{row.team.name}</td>
+                  <td className="sticky left-0 z-10 bg-inherit font-medium">
+                    {row.team.name}
+                    {showMoreInfo && <FormPlayers players={formPlayers.get(row.team.id) ?? []} />}
+                  </td>
                   <td className="num">{row.lastSeasonPosition}</td>
                   <td
                     className="num"
@@ -147,7 +157,8 @@ export function FdrTable({
                     <FixtureCell key={cell.gameweek} cell={cell} teamsById={teamsById} />
                   ))}
                   <td
-                    className="num font-semibold"
+                    // Fixed dark text: the heat colours are light in both themes.
+                    className="num font-semibold text-ink"
                     style={{ backgroundColor: heat(row.score) }}
                     title={`Exact: ${row.rawScore.toFixed(3)}`}
                   >

@@ -12,6 +12,7 @@ import {
   lineupPoints,
   livePlayerPoints,
   ownershipMatrix,
+  playersLeftSummary,
   sortMatches,
   summarizeTransfers,
   type Lineup,
@@ -101,6 +102,17 @@ export function useGameweekView() {
     [lineups, points],
   );
   const matrix = useMemo(() => ownershipMatrix(lineups, points), [lineups, points]);
+  /** Players each team still has to play (captain ×2, TC ×3), and the average of the teams. */
+  const playersLeft = useMemo(
+    () =>
+      playersLeftSummary(
+        lineups,
+        (id) => lookups.player(id)?.teamId,
+        lookups.teamFixtures,
+        matchesQuery.data ?? [],
+      ),
+    [lineups, lookups, matchesQuery.data],
+  );
   /** Each team's transfers for this GW with live points (absent while loading or failed). */
   const transfers = useMemo(() => {
     const result = new Map<number, TransferSummary>();
@@ -170,6 +182,7 @@ export function useGameweekView() {
     teamPoints,
     importance,
     matrix,
+    playersLeft,
     transfers: {
       byEntry: transfers,
       isPending: transfersQuery.isPending,

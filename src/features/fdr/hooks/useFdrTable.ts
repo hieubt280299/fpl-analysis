@@ -5,6 +5,7 @@ import {
   computeLeagueTable,
   createFdrFormula,
   resolveThisSeasonPositions,
+  topFormPlayersByTeam,
   upcomingWindow,
   type FdrFormula,
   type Team,
@@ -14,6 +15,8 @@ import { DEFAULT_FDR, useFdrSettings, type StoredFdrSettings } from '@/features/
 import { splitQueryError, useFixtures, useSeasonData } from '@/lib/fpl/queries';
 
 const DEFAULT_TOTAL_GAMEWEEKS = 38;
+/** Players in form shown per team with "Show more info". */
+const FORM_PLAYERS_PER_TEAM = 3;
 const DEFAULT_STORED: StoredFdrSettings = { ...DEFAULT_FDR, updatedAt: null, updatedBy: null };
 
 /**
@@ -73,6 +76,13 @@ export function useFdrTable(
     });
   }, [teams, fixtures.data, gameweekIds, thisSeason, settings.lastSeasonPositions, formula]);
 
+  const players = season.data?.players;
+  /** Each team's players with the highest FPL form (transfer ideas), for "Show more info". */
+  const formPlayers = useMemo(
+    () => topFormPlayersByTeam(players ?? [], FORM_PLAYERS_PER_TEAM),
+    [players],
+  );
+
   const seasons = gameweeks?.[0] ? seasonLabels(gameweeks[0].deadline) : null;
 
   // "Last updated" = when the oldest piece of FPL data on screen was fetched.
@@ -88,6 +98,7 @@ export function useFdrTable(
     seasonOver: gameweekIds.length === 0,
     teams: teams ?? [],
     teamsById,
+    formPlayers,
     leagueTable,
     positionSource: thisSeason.source,
     settings,

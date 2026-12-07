@@ -36,7 +36,7 @@ export function InstallAppButton() {
         <div
           role="dialog"
           aria-label="Install on iPhone or iPad"
-          className="absolute right-0 top-full z-50 mt-2 w-64 rounded-lg bg-white p-3 text-sm text-slate-700 shadow-lg ring-1 ring-slate-200"
+          className="absolute right-0 top-full z-50 mt-2 w-64 rounded-lg bg-surface p-3 text-sm text-slate-700 shadow-lg ring-1 ring-slate-200"
         >
           <p className="font-semibold text-slate-900">Add to Home Screen</p>
           <ol className="mt-1 list-decimal space-y-0.5 pl-5">
@@ -50,7 +50,7 @@ export function InstallAppButton() {
           <button
             type="button"
             onClick={() => setShowIosHelp(false)}
-            className="mt-2 text-xs font-medium text-brand-700 hover:underline"
+            className="mt-2 text-xs font-medium text-accent hover:underline"
           >
             Close
           </button>

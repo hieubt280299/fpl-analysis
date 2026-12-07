@@ -12,3 +12,4 @@ export { StatStrip, type StatItem } from './StatStrip';
 export { EmptyState, ErrorState } from './States';
 export { StaleDataNotice } from './StaleDataNotice';
 export { SortHeader, type SortDirection } from './SortHeader';
+export { LineChart, type ChartSeries } from './chart/LineChart';

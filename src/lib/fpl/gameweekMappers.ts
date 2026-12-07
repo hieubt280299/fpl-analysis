@@ -5,6 +5,7 @@ import type {
   MatchStats,
   Pick,
   Player,
+  PlayerAvailability,
   PlayerLive,
   PlayerPosition,
   Transfer,
@@ -35,12 +36,34 @@ function toPosition(elementType: number): PlayerPosition | null {
     : null;
 }
 
+function toAvailability(status: string | undefined): PlayerAvailability {
+  if (status === 'd') return 'doubtful';
+  if (status === 'i' || status === 's' || status === 'u' || status === 'n') return 'unavailable';
+  return 'available';
+}
+
+function toFiniteNumber(value: unknown, fallback = 0): number {
+  const n = typeof value === 'string' ? Number.parseFloat(value) : value;
+  return typeof n === 'number' && Number.isFinite(n) ? n : fallback;
+}
+
 /** Players (GKP/DEF/MID/FWD only — FPL's old "assistant manager" entries are dropped). */
 export function mapPlayers(elements: readonly FplElement[]): Player[] {
   const players: Player[] = [];
   for (const e of elements ?? []) {
     const position = toPosition(e.element_type);
-    if (position) players.push({ id: e.id, webName: e.web_name, teamId: e.team, position });
+    if (!position) continue;
+    const chance = e.chance_of_playing_next_round;
+    players.push({
+      id: e.id,
+      webName: e.web_name,
+      teamId: e.team,
+      position,
+      form: toFiniteNumber(e.form),
+      price: toFiniteNumber(e.now_cost),
+      availability: toAvailability(e.status),
+      chanceOfPlaying: typeof chance === 'number' && Number.isFinite(chance) ? chance : null,
+    });
   }
   return players;
 }

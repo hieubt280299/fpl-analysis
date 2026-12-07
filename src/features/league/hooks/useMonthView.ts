@@ -1,17 +1,15 @@
 import { useCallback, useMemo } from 'react';
-import { LEAGUE_RULES, LIVE_REFRESH_INTERVAL_MS } from '@/config/league';
+import {
+  BETWEEN_MATCHES_REFRESH_INTERVAL_MS,
+  LEAGUE_RULES,
+  LIVE_REFRESH_INTERVAL_MS,
+} from '@/config/league';
 import { hasLiveMatch } from '@/domain/fdr';
 import { currentGameweek } from '@/domain/gameweek';
 import {
-  applyLiveScores,
-  applyLiveStandings,
   computeMonthStandings,
-  groupGameweeksByMonth,
-  pickDefaultMonth,
   teamValueAt,
-  toMonthKey,
   usedChips,
-  type GameweekMonthOverrides,
   type Gameweek,
   type MonthKey,
   type Participant,
@@ -19,20 +17,12 @@ import {
   type TeamValue,
   type UsedChip,
 } from '@/domain/league';
-import { seasonLabels } from '@/domain/shared/season';
-import { DEFAULT_LEAGUE, useCalendarSettings, useLeagueSettings } from '@/features/settings';
-import {
-  splitQueryError,
-  useEntryHistories,
-  useEventStatus,
-  useFixtures,
-  useLeagueMembers,
-  useSeasonData,
-} from '@/lib/fpl/queries';
+import { useEventStatus, useFixtures, useLeagueMembers, useSeasonData } from '@/lib/fpl/queries';
 import { useNow } from '@/utils/useNow';
-import { monthsAwaitingFinalization, type MonthSnapshot } from '../model';
-import { useLiveGameweekScores } from './useLiveGameweekScores';
-import { useMonthDoc, useSavedMonths } from './useMonths';
+import type { MonthSnapshot } from '../model';
+import { useLiveScores } from './useLiveScores';
+import { useMonthOptions } from './useMonthOptions';
+import { useMonthDoc } from './useMonths';
 
 /** Shown under a player's name: chips played (current set) and team value. Display only. */
 export interface SquadInfo {
@@ -40,119 +30,31 @@ export interface SquadInfo {
   teamValue: TeamValue | null;
 }
 
-export interface MonthOption {
-  key: MonthKey;
-  finalized: boolean;
-  /** Belongs to the season currently served by the FPL API. */
-  inSeason: boolean;
+/** The GW being played in this month, and players left per entry (captain ×2, TC ×3). */
+export interface LiveGameweekInfo {
+  id: number;
+  byEntry: ReadonlyMap<number, number>;
+  average: number | null;
 }
+
+/**
+ * Automatic refresh of the month page: 'match' every 90 s while a match of the month is on,
+ * 'between' every 10 min while a GW of the month is live but no match is on, else none.
+ */
+export type AutoRefresh = 'match' | 'between' | null;
 
 const NO_GAMEWEEKS: Gameweek[] = [];
 const NO_PARTICIPANTS: Participant[] = [];
 const NO_IDS: number[] = [];
 const NO_ALLOWANCES: Record<number, number> = {};
-const NO_OVERRIDES: GameweekMonthOverrides = {};
 
-const CURRENT_RULES: PrizeRules = {
+/** Rules for months that are not finalized (finalized months use the rules in their snapshot). */
+export const CURRENT_RULES: PrizeRules = {
   entryFee: LEAGUE_RULES.entryFee,
   monthPoolShare: LEAGUE_RULES.monthPoolShare,
   prizeSplit: [...LEAGUE_RULES.prizeSplit],
+  zeroBenchOnBenchBoost: LEAGUE_RULES.zeroBenchOnBenchBoost,
 };
-
-/** Every month the picker can show: this season's months plus any saved month from Firestore. */
-export function useMonthOptions() {
-  const settings = useLeagueSettings();
-  const season = useSeasonData();
-  const saved = useSavedMonths();
-  const calendar = useCalendarSettings();
-  const timeZone = settings.data?.timeZone ?? DEFAULT_LEAGUE.timeZone;
-
-  const firstDeadline = season.data?.gameweeks[0]?.deadline;
-  const currentSeason = firstDeadline ? (seasonLabels(firstDeadline)?.current ?? null) : null;
-  // Admin GW moves only apply to the season they were made for (GW ids repeat every season).
-  const overrides =
-    calendar.data && currentSeason !== null && calendar.data.season === currentSeason
-      ? calendar.data.gameweekMonths
-      : NO_OVERRIDES;
-
-  const seasonMonths = useMemo(
-    () => (season.data ? groupGameweeksByMonth(season.data.gameweeks, timeZone, overrides) : []),
-    [season.data, timeZone, overrides],
-  );
-  /** Each gameweek's month by deadline alone (before admin moves). */
-  const automaticMonths = useMemo(
-    () =>
-      new Map(
-        (season.data?.gameweeks ?? []).map((gw) => [gw.id, toMonthKey(gw.deadline, timeZone)]),
-      ),
-    [season.data, timeZone],
-  );
-  const finalizedMonths = useMemo(
-    () =>
-      new Set((saved.data ?? []).filter((d) => d.status === 'finalized').map((d) => d.monthKey)),
-    [saved.data],
-  );
-
-  const options = useMemo<MonthOption[]>(() => {
-    const byKey = new Map<MonthKey, MonthOption>();
-    for (const m of seasonMonths)
-      byKey.set(m.key, { key: m.key, finalized: false, inSeason: true });
-    for (const doc of saved.data ?? []) {
-      byKey.set(doc.monthKey, {
-        key: doc.monthKey,
-        finalized: doc.status === 'finalized',
-        inSeason: byKey.get(doc.monthKey)?.inSeason ?? false,
-      });
-    }
-    return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
-  }, [seasonMonths, saved.data]);
-
-  const awaitingFinalization = useMemo(
-    () =>
-      season.data
-        ? monthsAwaitingFinalization(saved.data ?? [], seasonMonths, season.data.gameweeks)
-        : [],
-    [saved.data, seasonMonths, season.data],
-  );
-  const seasonComplete =
-    season.data?.gameweeks.length !== undefined &&
-    season.data.gameweeks.length > 0 &&
-    season.data.gameweeks.every((gw) => gw.status === 'finished');
-
-  const defaultMonthKey = useMemo(
-    () =>
-      (season.data && pickDefaultMonth(seasonMonths, season.data.gameweeks)) ??
-      options[options.length - 1]?.key,
-    [season.data, seasonMonths, options],
-  );
-
-  return {
-    options,
-    seasonMonths,
-    automaticMonths,
-    overrides,
-    finalizedMonths,
-    currentSeason,
-    defaultMonthKey,
-    timeZone,
-    leagueId: settings.data?.leagueId ?? DEFAULT_LEAGUE.leagueId,
-    season,
-    awaitingFinalization,
-    seasonComplete,
-    isPending: settings.isPending || season.isPending || calendar.isPending,
-    error:
-      splitQueryError(settings).blocking ??
-      splitQueryError(season).blocking ??
-      splitQueryError(calendar).blocking,
-    /** FPL could not be refreshed; cached season data is shown instead. */
-    refreshError: splitQueryError(season).refresh,
-    refetch: () => {
-      void settings.refetch();
-      void season.refetch();
-      void calendar.refetch();
-    },
-  };
-}
 
 /** Everything the month page needs: saved participants, live or frozen scores, and standings. */
 export function useMonthView(monthKey: MonthKey) {
@@ -184,17 +86,26 @@ export function useMonthView(monthKey: MonthKey) {
     [loadHistories, participants],
   );
 
-  // Auto-refresh points only while a match of this month is being played. Kickoff times are known
-  // in advance, so a 30 s clock is enough to notice a match starting without polling anything.
+  // Refresh rhythm: every 90 s while a match of the month is on, every 10 min while one of its GWs
+  // is live between matches (bonus, FPL updates), else never. Kickoff times are known in advance,
+  // so a 30 s clock notices a match starting without polling anything.
   const now = useNow(30_000);
   const monthGameweekIds = useMemo(() => gameweeks.map((gw) => gw.id), [gameweeks]);
   const fixturesQuery = useFixtures();
   const matchLive =
     needsLiveScores && hasLiveMatch(fixturesQuery.data ?? [], monthGameweekIds, now);
-  const liveInterval = matchLive ? LIVE_REFRESH_INTERVAL_MS : false;
-  // Keep fixtures fresh while live too, so we notice when the last match finishes.
+  const gameweekLive = needsLiveScores && gameweeks.some((gw) => gw.status === 'live');
+  const autoRefresh: AutoRefresh = matchLive ? 'match' : gameweekLive ? 'between' : null;
+  const liveInterval =
+    autoRefresh === 'match'
+      ? LIVE_REFRESH_INTERVAL_MS
+      : autoRefresh === 'between'
+        ? BETWEEN_MATCHES_REFRESH_INTERVAL_MS
+        : false;
+  // Keep fixtures fresh too (we notice when the last match finishes), and the GW list while a GW
+  // is live (we notice when FPL marks it finished, which stops the polling).
   useFixtures(liveInterval);
-  const histories = useEntryHistories(entryIds, loadHistories, liveInterval);
+  useSeasonData(gameweekLive ? BETWEEN_MATCHES_REFRESH_INTERVAL_MS : false);
   const eventStatus = useEventStatus();
 
   // The league's real name from FPL (same standings call the players list uses, so it is shared
@@ -209,24 +120,22 @@ export function useMonthView(monthKey: MonthKey) {
   const leagueName = savedLeagueName ?? league.data?.leagueName ?? null;
 
   // The standings' GW points belong to FPL's current GW: the latest one whose deadline passed.
+  // While it is being played and belongs to this month, its points come from the picks (L17).
   const currentGw = season.data ? currentGameweek(season.data.gameweeks) : undefined;
-  const currentGameweekId = currentGw?.id;
-  // While that GW is being played and belongs to this month, work its points out from the picks
-  // (projected auto-subs, like the Current GW page). FPL's standings leave subs out until the GW
-  // is processed; they stay the fallback for teams whose picks or live data didn't load.
   const liveGameweekId =
     needsLiveScores && currentGw?.status === 'live' && monthGameweekIds.includes(currentGw.id)
       ? currentGw.id
       : undefined;
-  const liveLineups = useLiveGameweekScores(liveGameweekId, entryIds, liveInterval);
-  const liveScores = useMemo(() => {
-    let result = histories.scores;
-    if (league.data && currentGameweekId !== undefined) {
-      const live = new Map(league.data.members.map((m) => [m.entryId, m] as const));
-      result = applyLiveStandings(result, currentGameweekId, live);
-    }
-    return liveLineups.scores.size ? applyLiveScores(result, liveLineups.scores) : result;
-  }, [histories.scores, league.data, currentGameweekId, liveLineups.scores]);
+  const live = useLiveScores({
+    entryIds,
+    enabled: loadHistories,
+    currentGameweekId: currentGw?.id,
+    liveGameweekId,
+    leagueMembers: league.data?.members,
+    refetchInterval: liveInterval,
+  });
+  const { histories, liveLineups } = live;
+  const liveScores = live.scores;
 
   const scores = snapshot ? snapshot.scores : liveScores;
   const rules = snapshot?.rules ?? CURRENT_RULES;
@@ -261,17 +170,12 @@ export function useMonthView(monthKey: MonthKey) {
     (t) => t > 0,
   );
   const pointsUpdatedAt = pointsTimes.length ? new Date(Math.min(...pointsTimes)) : null;
-  const { refresh: refreshHistories } = histories;
+  const { refresh: refreshScores } = live;
   const { refetch: refetchLeague } = league;
-  const { refresh: refreshLive } = liveLineups;
   const refreshPoints = useCallback(async () => {
-    const [historiesOk, standings, liveOk] = await Promise.all([
-      refreshHistories(),
-      refetchLeague(),
-      refreshLive(),
-    ]);
-    return historiesOk && !standings.isError && liveOk;
-  }, [refreshHistories, refetchLeague, refreshLive]);
+    const [scoresOk, standings] = await Promise.all([refreshScores(), refetchLeague()]);
+    return scoresOk && !standings.isError;
+  }, [refreshScores, refetchLeague]);
 
   const canFinalize =
     doc !== null &&
@@ -322,10 +226,14 @@ export function useMonthView(monthKey: MonthKey) {
     standings,
     /** Chips and team value per entry id, for the points table. */
     squads,
+    /** The GW being played (its points are live), and players left per entry in it. */
+    liveGameweek: (liveGameweekId === undefined
+      ? null
+      : { id: liveGameweekId, ...live.playersLeft }) satisfies LiveGameweekInfo | null,
     scores: {
       needed: needsLiveScores,
-      /** A match of this month is being played: points refresh automatically. */
-      autoRefreshing: matchLive,
+      /** Automatic refresh in use (see AutoRefresh). */
+      autoRefresh,
       isPending: needsLiveScores && histories.isPending,
       isFetching: needsLiveScores && (histories.isFetching || liveLineups.isFetching),
       failedEntryIds: needsLiveScores ? histories.failedEntryIds : NO_IDS,
@@ -333,10 +241,12 @@ export function useMonthView(monthKey: MonthKey) {
       refetch: histories.refetch,
       /** When the points on screen were fetched (oldest of histories, standings and live data). */
       updatedAt: pointsUpdatedAt,
-      /** Refreshes histories and live standings; resolves to true when everything loaded. */
+      /** Refreshes histories, live points and standings; true when everything loaded. */
       refresh: refreshPoints,
     },
     canFinalize,
     buildSnapshot,
   };
 }
+
+export type MonthView = ReturnType<typeof useMonthView>;

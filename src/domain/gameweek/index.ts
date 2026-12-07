@@ -6,3 +6,4 @@ export * from './matrix';
 export * from './current';
 export * from './liveScore';
 export * from './transfers';
+export * from './playersLeft';

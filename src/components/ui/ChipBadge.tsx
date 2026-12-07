@@ -4,7 +4,7 @@ import { cn } from './cn';
 /** One colour per chip, the same everywhere in the app. */
 const CHIP_COLORS: Record<string, string> = {
   bboost: 'bg-blue-600 text-white',
-  freehit: 'bg-slate-600 text-white',
+  freehit: 'bg-[#475569] text-white',
   '3xc': 'bg-emerald-600 text-white',
   wildcard: 'bg-rose-600 text-white',
   manager: 'bg-amber-500 text-white',
@@ -30,7 +30,7 @@ export function ChipBadge({
       title={title ?? label.long}
       className={cn(
         'inline-flex items-center rounded px-1 py-0.5 text-[10px] font-bold leading-none tracking-wide',
-        CHIP_COLORS[chip] ?? 'bg-slate-500 text-white',
+        CHIP_COLORS[chip] ?? 'bg-[#64748b] text-white',
         className,
       )}
     >

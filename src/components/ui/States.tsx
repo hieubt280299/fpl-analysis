@@ -39,7 +39,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+    <div className="rounded-lg border border-dashed border-slate-300 bg-surface px-6 py-12 text-center">
       <p className="text-base font-semibold text-slate-800">{title}</p>
       {children && <div className="mx-auto mt-2 max-w-md text-sm text-slate-500">{children}</div>}
       {action && <div className="mt-5 flex justify-center">{action}</div>}
