@@ -210,6 +210,12 @@ fields listed for `events`, `teams` and `elements`. The lists are checked at com
 fails. An unexpected body (not JSON, other shape) or an error is passed through untouched. Files in `api/` that don't start with `_` become
 public functions, so keep helpers and tests prefixed with `_`.
 
+**Relative imports in `api/` must end in `.js`** (`import { trimBootstrap } from './_bootstrap.js'`).
+Vercel compiles each file on its own and runs it as a Node ES module without rewriting import
+paths, so `./_bootstrap` crashes the function on load: every FPL request answers 500
+`A server error has occurred`, while dev, tests and the typecheck still pass. `api/_imports.test.ts`
+enforces it (`import type` is exempt: it is erased).
+
 ### 4.3 Firestore data model
 
 | Path                        | Shape                                                                                                                                                                                                                                           | Write        |

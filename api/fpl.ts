@@ -11,7 +11,7 @@
  * Adding an FPL endpoint = add it to FPL_ROUTES (and to src/lib/fpl/client.ts).
  */
 
-import { trimBootstrap } from './_bootstrap';
+import { trimBootstrap } from './_bootstrap.js';
 
 const FPL_API_ORIGIN = 'https://fantasy.premierleague.com/api/';
 const UPSTREAM_TIMEOUT_MS = 15_000;

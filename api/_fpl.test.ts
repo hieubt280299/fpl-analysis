@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handleFplRequest, resolveFplTarget } from './fpl';
+import { handleFplRequest, resolveFplTarget } from './fpl.js';
 
 const at = (query: string) => new URL(`https://app.example/api/fpl?${query}`);
 

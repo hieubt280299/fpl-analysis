@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { trimBootstrap } from './_bootstrap';
-import { handleFplRequest } from './fpl';
+import { trimBootstrap } from './_bootstrap.js';
+import { handleFplRequest } from './fpl.js';
 
 const raw = {
   chips: [{ id: 1, name: 'wildcard' }],
